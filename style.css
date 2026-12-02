@@ -110,3 +110,7 @@ kbd{font:inherit;font-size:10px;opacity:.65;border:1px solid currentColor;border
 #tipBar .tbg{flex-wrap:wrap;white-space:normal;max-width:100%}
 @media (max-width:1100px){#tipBar .tbg kbd{display:none}}
 #palGrip,#inspGrip{flex:none;width:6px;cursor:col-resize;z-index:6;background:transparent;touch-action:none}#palGrip{margin-left:-3px}#inspGrip{margin-right:-3px}#palGrip:hover,#palGrip.on,#inspGrip:hover,#inspGrip.on{background:#7b61ff;opacity:.55}#inspGrip:has(+ #insp.collapsed){display:none}#insp.collapsed{width:40px!important}
+#wallPeek{position:fixed;z-index:50;width:min(440px,45vw);background:var(--pn);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 8px 28px rgba(0,0,0,.45);pointer-events:none}
+#wallPeek[hidden]{display:none}#wallPeek img{display:block;width:100%;height:auto;max-height:55vh;object-fit:contain;background:#c9c9c9;border-radius:6px}
+#wallPeek .n{font-weight:600;margin-top:8px}#wallPeek .d{color:var(--mut);font-size:12px;margin-top:3px}
+body.web #insp{padding-bottom:84px}body.web main:has(#insp.collapsed) #status{bottom:76px}

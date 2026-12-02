@@ -1582,6 +1582,78 @@
 "pictured": true
 },
 {
+"id": "alley_nodrain",
+"kind": "tile",
+"sku": "AlleyStraight_NoDrain",
+"label": "Straight, no drain",
+"group": "Alley",
+"set": "stretch",
+"goal": "NZD$12,000",
+"w": 80,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"Y1": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"X0": [
+[
+"plain",
+80.0
+]
+],
+"X1": [
+[
+"plain",
+80.0
+]
+]
+},
+"plan": "img/tiles/alley_nodrain_plan.png",
+"img": "img/tiles/rendered/alley_nodrain.webp",
+"pictured": true
+},
+{
 "id": "short_mh",
 "kind": "tile",
 "sku": "ShortStraight_Manhole",
@@ -1875,6 +1947,78 @@
 },
 "plan": "img/tiles/alley_mh_plan.png",
 "img": "img/tiles/rendered/alley_mh.webp",
+"pictured": true
+},
+{
+"id": "alley_mh_nodrain",
+"kind": "tile",
+"sku": "AlleyStraight_NoDrain_Manhole",
+"label": "Straight, manhole, no drain",
+"group": "Alley",
+"set": "stretch",
+"goal": "NZD$12,000",
+"w": 80,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"Y1": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"X0": [
+[
+"plain",
+80.0
+]
+],
+"X1": [
+[
+"plain",
+80.0
+]
+]
+},
+"plan": "img/tiles/alley_mh_nodrain_plan.png",
+"img": "img/tiles/rendered/alley_mh_nodrain.webp",
 "pictured": true
 },
 {
@@ -2507,6 +2651,70 @@
 },
 "plan": "img/tiles/alleydead_plan.png",
 "img": "img/tiles/rendered/alleydead.webp",
+"pictured": true
+},
+{
+"id": "alleydead_nodrain",
+"kind": "tile",
+"sku": "AlleyDeadEnd_NoDrain",
+"label": "Dead end, no drain",
+"group": "Alley",
+"set": "stretch",
+"goal": "NZD$12,000",
+"w": 80,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"Y1": [
+[
+"plain",
+5.0
+],
+[
+"path",
+70.0
+],
+[
+"plain",
+5.0
+]
+],
+"X0": [
+[
+"plain",
+80.0
+]
+],
+"X1": [
+[
+"plain",
+80.0
+]
+]
+},
+"plan": "img/tiles/alleydead_nodrain_plan.png",
+"img": "img/tiles/rendered/alleydead_nodrain.webp",
 "pictured": true
 },
 {

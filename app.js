@@ -89,7 +89,7 @@ function buildPalette() {
   $("#list").innerHTML = keys.map(g => `<div class="grp">${g}</div>` + groups[g].map(d => {
     const badge = pf.has(d.id) ? `<span class="badge pk" title="Joins the road mouth of a parking lot tile">parking lot entry</span>` : "";
     const pic = d.img ? `<img src="${d.img}" draggable="false">` : `<img draggable="false" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#c7d3be"/></svg>')}">`;
-    return `<div class="card" data-id="${d.id}"${d.wall && WALL_TIP[wallKey(d.id)] ? ` title="${WALL_TIP[wallKey(d.id)]}"` : ""}>${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
+    return `<div class="card" data-id="${d.id}">${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
   }).join("")).join("");
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
@@ -351,6 +351,7 @@ const snapObj = (x, y, alt, g = 5) => alt ? [x, y] : [Math.round(x / g) * g, Mat
 // ---------------------------------------------------------------- drawing
 const toS = (x, y) => [view.ox + x * view.z, view.oy - y * view.z];
 const toW = (sx, sy) => [(sx - view.ox) / view.z, (view.oy - sy) / view.z];
+const ARROW_FLIP = new Set(["obj_A08"]);   // models whose front door faces the other way: their arrow goes on the opposite side (picture and model unchanged)
 function drawItem(c, it, a, extra) {
   const d = DEF[it.id]; c.save(); c.translate(it.x, it.y); c.rotate(rad(it.rot));
   c.save(); c.scale(1, -1);
@@ -363,7 +364,8 @@ function drawItem(c, it, a, extra) {
     c.globalAlpha = extra && extra.ghost ? .7 : .93; c.fillStyle = col; c.fillRect(-d.w / 2, -d.l / 2, d.w, d.l); c.globalAlpha = 1;
     c.strokeStyle = bad ? "#e5384f" : warn ? "#e0a800" : "rgba(0,0,0,.6)"; c.lineWidth = (bad || warn ? 3 : 1.5) / view.z; c.strokeRect(-d.w / 2, -d.l / 2, d.w, d.l);
     if (!d.wall) {
-      c.fillStyle = "rgba(0,0,0,.55)"; c.beginPath(); c.moveTo(-8, -d.l / 2); c.lineTo(8, -d.l / 2); c.lineTo(0, -d.l / 2 + 12); c.fill();   // model front (-Y)
+      c.fillStyle = "rgba(0,0,0,.55)"; const m = ARROW_FLIP.has(d.id) ? -1 : 1;                 // the arrow marks the side away from the front door
+      c.beginPath(); c.moveTo(-8, -m * d.l / 2); c.lineTo(8, -m * d.l / 2); c.lineTo(0, -m * (d.l / 2 - 12)); c.fill();
     } else if (d.f) {                                                // wall pieces have no front; a post or gate shows where its GROOVES are (drawing frame is mirrored in y)
       c.fillStyle = "#1d1d22"; c.strokeStyle = "#fff"; c.lineWidth = 0.8 / view.z;
       for (const sd of d.f) {
@@ -1122,3 +1124,29 @@ function paneGrip(pane, grip, key, def, minW, side) {          // side "l": the 
 }
 paneGrip($("#pal"), $("#palGrip"), "mb_pal_w", 310, 220, "l");
 paneGrip($("#insp"), $("#inspGrip"), "mb_insp_w", 340, 250, "r");
+
+// ---------------------------------------------------------------- walls: hovering a card shows the full-size picture beside the left pane (mouse only)
+if (WEB) document.body.classList.add("web");            // the free hosting adds a badge in the bottom right corner; style.css keeps clear of it
+{ const box = document.createElement("div"); box.id = "wallPeek"; box.hidden = true; box.innerHTML = '<img alt=""><div class="n"></div><div class="d"></div>'; document.body.appendChild(box);
+  const img = box.querySelector("img"); let card = null, timer = 0;
+  const hide = () => { clearTimeout(timer); card = null; box.hidden = true; };
+  const CROPS = new Map();                           // the piece alone (no cast shadow), cut to its own outline so it sits in the middle
+  const cropped = id => { if (!CROPS.has(id)) CROPS.set(id, new Promise((res, rej) => { const im = new Image(); im.onerror = rej; im.onload = () => {
+    const bd = splitSprite(im).bd, w = bd.width, h = bd.height, D = bd.getContext("2d").getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (D[(y * w + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return rej();
+    const m = Math.round(Math.max(x1 - x0, y1 - y0) * .08), out = document.createElement("canvas"); out.width = x1 - x0 + 1 + 2 * m; out.height = y1 - y0 + 1 + 2 * m;
+    out.getContext("2d").drawImage(bd, x0, y0, x1 - x0 + 1, y1 - y0 + 1, m, m, x1 - x0 + 1, y1 - y0 + 1); res(out.toDataURL("image/png")); };
+    im.src = "img/sprites/" + id + "_0.webp"; })); return CROPS.get(id); };
+  const place = () => { if (!card || !card.isConnected) return hide(); const p = $("#pal").getBoundingClientRect(), r = card.getBoundingClientRect(), h = box.offsetHeight;
+    box.style.left = (p.right + 10) + "px"; box.style.top = Math.max(8, Math.min(r.top + r.height / 2 - h / 2, innerHeight - h - 8)) + "px"; };
+  const show = () => { const d = card && DEF[card.dataset.id]; if (!d) return hide();
+    box.querySelector(".n").textContent = (d.num ? d.num + " · " : "") + d.label + " (" + sz(d.w) + " × " + sz(d.l) + (d.h ? " × " + sz(d.h) : "") + " mm)";
+    box.querySelector(".d").textContent = WALL_TIP[wallKey(d.id)] || "";
+    img.onload = () => { box.hidden = false; place(); }; img.onerror = hide;
+    cropped(d.id).then(url => { if (card && card.dataset.id === d.id) img.src = url; }, hide); };
+  $("#list").addEventListener("pointerover", e => { if (e.pointerType !== "mouse" || drag) return; const c = e.target.closest(".card"), d = c && DEF[c.dataset.id];
+    if (!d || !d.wall) return hide(); if (c === card) return; hide(); card = c; timer = setTimeout(show, 150); });
+  $("#list").addEventListener("pointerleave", hide); $("#list").addEventListener("scroll", hide); $("#pal").addEventListener("scroll", hide);
+  document.addEventListener("pointerdown", hide, true); window.addEventListener("blur", hide); }
