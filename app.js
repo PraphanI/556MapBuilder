@@ -2,12 +2,12 @@
 // World units are model millimetres (1:56), y up like Blender. Item x,y = footprint CENTRE, rot = degrees CCW.
 // WEB = the Netlify copy: no server, no Blender. Maps save to / open from the user's own computer (see "web build" below).
 const WEB = !!window.WEB || /[?&]web=1/.test(location.search);
-const WEB_WALLS = false;      // the online copy leaves the Walls tab out until the revised Modular Walls are in (set true to bring it back)
+const WEB_WALLS = true;       // the online copy now carries the Walls tab (release 2026-12; set false to hide it online)
 const BUST = () => WEB ? "" : "?t=" + Date.now();
 const $ = s => document.querySelector(s);
 const cv = $("#cv"), ctx = cv.getContext("2d");
 let LIB = null, DEF = {}, IMG = {}, PLAN = {};
-let items = [], sel = null, uidN = 1, filePath = null, renderCfg = {};
+let items = [], sel = null, group = [], boxSel = null, uidN = 1, gidN = 1, filePath = null, renderCfg = {};
 let view = { ox: 400, oy: 500, z: 1.2 };
 let undoS = [], redoS = [], dirty = false;
 let ghost = null, drag = null, pan = null, spaceDown = false, tilesRev = 0;
@@ -27,8 +27,10 @@ const TOL = 3.5;                                    // edge bands are read off 3
 const OBJ_COL = { "Residential Building": "#e0b84a", "Commercial Building": "#4a9be0", "Public Structure": "#3fb8a5", "Stretch Goal": "#c0607a" };
 
 // ---------------------------------------------------------------- library
+let BFAV = [];                                       // ready-made favourites shipped with the app (static/favs_builtin.json)
 async function loadLib() {
   LIB = await (await fetch("library.json" + BUST())).json();
+  try { BFAV = (await (await fetch("favs_builtin.json" + BUST())).json()).favourites || []; } catch (e) { BFAV = []; }
   if (WEB && !WEB_WALLS) LIB.objects = LIB.objects.filter(d => !d.wall);
   DEF = {}; IMG = {}; PLAN = {};
   for (const k in clsCache) delete clsCache[k];
@@ -42,7 +44,7 @@ async function init() {
   await loadLib();
   buildPalette();
   const qp = new URLSearchParams(location.search).get("open");              // ?open=<layout path> opens that layout instead of the saved draft
-  if (WEB && !WEB_WALLS) { document.querySelector('.tabs button[data-t="wall"]').hidden = true; const vw = $("#vWalls"); if (vw) { vw.checked = false; vw.closest("label").hidden = true; } }
+  if (WEB && !WEB_WALLS) { document.querySelector('.tabs button[data-t="wall"]').hidden = true; const vw = $("#vWalls"); if (vw) { vw.checked = false; vw.closest("label").hidden = true; } $("#lock_wall").closest("label").hidden = true; }
   if (WEB) { $("#bRender").hidden = true; $("#bRefresh").hidden = true; $("#bFeed").hidden = false; }
   if (qp && !WEB) { try { const o = await (await fetch("/api/open?path=" + encodeURIComponent(qp))).json(); if (!o.error) { load(o, qp); fit(); resize(); return; } } catch (e) {} }
   try { const s = localStorage.getItem("mb_draft"); if (s) { const o = JSON.parse(s); const wasDirty = !!o.dirty; load(o, o.filePath || null); dirty = wasDirty; fileLabel(); } } catch (e) {}
@@ -50,27 +52,54 @@ async function init() {
   if (!WEB) try { const j = localStorage.getItem("mb_job"); if (j) watchJob(j, true); } catch (e) {}
 }
 
+// Tiles that join the road mouth of any parking lot tile (same face test the map uses). Worked out once, on first use, then kept.
+let PARK_FIT = null;
+function parkFit() {
+  if (PARK_FIT) return PARK_FIT;
+  PARK_FIT = new Set();
+  for (const p of LIB.tiles) if (p.group === "Parking") for (const f of fitList({ uid: -1, id: p.id, x: 0, y: 0, rot: 0 }, true)) for (const t of f.tiles) if (t.group !== "Parking") PARK_FIT.add(t.id);
+  return PARK_FIT;
+}
+// Plain-English tips for the Walls tab: what each piece is for (shown when the mouse rests on its card)
+const WALL_TIP = {
+  Corner: "Corner pillar: where two walls meet at 90 degrees (two faces at 90 degrees).",
+  Straight: "Straight pillar: sits between two panels in a straight line (one panel on each side).",
+  End: "End pillar: closes the free end of a wall (one face).",
+  T: "T pillar: where a wall branches off another (three faces).",
+  Cross: "Cross pillar: where two walls cross (four faces).",
+  Full: "Full panel (62.6 mm): joins to a pillar or a gate at each end, never directly to another panel. Two Half panels plus a pillar make the same length.",
+  Half: "Half panel (27.8 mm): joins to a pillar or a gate at each end, never directly to another panel.",
+  Breached: "Breach panel: a damaged Full panel with a hole. Joins to a pillar or a gate at each end.",
+  BreachedEnd: "End breach panel: has one joint only, so it ends a run next to a pillar.",
+  Pedestrian: "Man gate: has its own pillars built in, so it joins panels directly. No extra pillar needed beside it.",
+  Vehicle: "Vehicle gate: has its own pillars built in, so it joins panels directly. No extra pillar needed beside it."
+};
+const wallKey = id => { const m = /^wall_W0\d[CD]_([A-Za-z]+)/.exec(id); return m ? m[1] : ""; };
 let palTab = "plain";                                   // first tab: the plain ground tiles; "tile" = the road tiles
 function buildPalette() {
-  const q = $("#q").value.toLowerCase(), core = $("#fCore").checked;
+  $("#fCore").closest("label").hidden = palTab !== "tile";           // the parking lot filter only applies to the Roads tab
+  if (palTab === "fav") return favTab();
+  const q = $("#q").value.toLowerCase(), core = $("#fCore").checked && palTab === "tile", pf = palTab === "tile" ? parkFit() : new Set();
   const defs = (palTab === "plain" ? LIB.tiles.filter(d => d.group === "Plain ground") : palTab === "tile" ? LIB.tiles.filter(d => d.group !== "Plain ground") : palTab === "prop" ? LIB.objects.filter(d => d.prop) : palTab === "wall" ? LIB.objects.filter(d => d.wall) : LIB.objects.filter(d => !d.prop && !d.wall)).filter(d =>
-    (!q || (d.label + " " + d.sku + " " + (d.num || "")).toLowerCase().includes(q)) && (!core || d.set === "core"));
+    (!q || (d.label + " " + d.sku + " " + (d.num || "")).toLowerCase().includes(q)) && (!core || d.group === "Parking" || pf.has(d.id)));
   const groups = {};
   defs.forEach(d => (groups[d.group] = groups[d.group] || []).push(d));
   const order = ["Street", "Offset street", "Median", "Roundabout", "Plain ground", "One-lane", "Alley", "Transition", "Parking", "Residential Building", "Commercial Building", "Public Structure", "Stretch Goal", "Bins", "Cabinets", "Guardrails", "Skip and stacks", "Crates and stacks", "Craters and debris"];
   const keys = Object.keys(groups).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
   $("#list").innerHTML = keys.map(g => `<div class="grp">${g}</div>` + groups[g].map(d => {
-    const badge = d.set === "stretch" ? `<span class="badge st">stretch</span>` : d.set === "core" ? `<span class="badge">core</span>` : "";
+    const badge = pf.has(d.id) ? `<span class="badge pk" title="Joins the road mouth of a parking lot tile">parking lot entry</span>` : "";
     const pic = d.img ? `<img src="${d.img}" draggable="false">` : `<img draggable="false" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#c7d3be"/></svg>')}">`;
-    return `<div class="card" data-id="${d.id}">${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
+    return `<div class="card" data-id="${d.id}"${d.wall && WALL_TIP[wallKey(d.id)] ? ` title="${WALL_TIP[wallKey(d.id)]}"` : ""}>${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
   }).join("")).join("");
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  palTab = b.dataset.t; $("#palNote").hidden = palTab !== "prop"; buildPalette();
+  palTab = b.dataset.t; $("#palNote").hidden = palTab !== "prop"; $("#wallNote").hidden = palTab !== "wall"; buildPalette();
 });
 $("#q").oninput = $("#fCore").onchange = buildPalette;
 $("#list").addEventListener("pointerdown", e => {
+  const fc = e.target.closest(".fcard");                          // a favourite: drag the whole saved set onto the map
+  if (fc) { if (e.target.closest("button")) return; const f = fc.dataset.b !== undefined ? BFAV[+fc.dataset.b] : favGet()[+fc.dataset.i], ok = f && f.items.filter(i => DEF[i.id]); if (ok && ok.length) { drag = { fav: ok }; e.preventDefault(); } return; }
   const c = e.target.closest(".card"); if (!c) return;
   drag = { def: DEF[c.dataset.id], fromPal: true }; e.preventDefault();
 });
@@ -100,7 +129,7 @@ function tileEdges(it) {
 }
 // Two faces join when their ROAD lines up. Kerb, footpath and bare ground are all just "ground" to each other:
 // a closed face (a roundabout's retaining kerb, a dead end) sits against a plain tile or a footpath without fault.
-const typeAt = (e, t) => { for (const v of e.iv) if (t >= v[0] && t < v[1]) return v[2] === "road" ? "road" : "ground"; return null; };
+const typeAt = (e, t) => { for (const v of e.iv) if (t >= v[0] && t < v[1]) return v[2] === "road" ? "road" : v[2] === "lot" ? "lot" : "ground"; return null; };   // "lot" = parking surface between lot tiles: joins only "lot"
 const nearBound = (e, t) => e.iv.some(v => Math.abs(t - v[0]) < TOL || Math.abs(t - v[1]) < TOL);
 function compare(a, b) {                              // -> {lo,hi,ok} or null
   if (a.axis !== b.axis || a.n !== -b.n || Math.abs(a.fixed - b.fixed) > 1) return null;
@@ -111,6 +140,40 @@ function compare(a, b) {                              // -> {lo,hi,ok} or null
     if (typeAt(a, t) !== typeAt(b, t) && !nearBound(a, t) && !nearBound(b, t)) { ok = false; break; }
   }
   return { lo, hi, ok };
+}
+// A road on a face has a footpath (10 mm or more, past its kerb) on BOTH sides. The offset tiles and diagonals run their road along one edge of the face
+// (kerb at the very edge, no footpath), so a lot mouth, which has a footpath beside it, does not meet them properly.
+function footEach(e, u) {
+  const i = e.iv.indexOf(u), side = (step) => { let j = i + step; while (e.iv[j] && e.iv[j][2] === "kerb") j += step; const q = e.iv[j]; return !!q && q[2] === "path" && q[1] - q[0] >= 10; };
+  return side(-1) && side(1);
+}
+// Parking lot fit list: for each road face of a parking lot tile (its entrance, and the exit of an extendable lot) the tiles that join it
+// exactly, found with the same face test the map uses (every tile, all four turns, placed flush against the face).
+function fitList(it, roadOnly) {
+  const out = [];
+  for (const f of tileEdges(it)) {
+    const roads = f.iv.filter(v => v[2] === "road" || (!roadOnly && v[2] === "lot"));
+    if (!roads.length) continue;
+    const found = new Map();
+    for (const d of LIB.tiles) {
+      if (d.group === "Plain ground") continue;
+      for (const rot of [0, 90, 180, 270]) {
+        const ex = Math.abs(rot2(d.w, d.l, rot)[f.axis === "x" ? 1 : 0]), wd = Math.abs(rot2(d.w, d.l, rot)[f.axis === "x" ? 0 : 1]);
+        // slide the candidate along the face, 1 mm steps, so a tile narrower than the face can meet a mouth that sits to one side
+        let ok = false;
+        for (let s = Math.round(f.lo - wd); s <= Math.round(f.hi + wd) && !ok; s++) {
+          const c = { uid: -1, id: d.id, x: it.x, y: it.y, rot };
+          if (f.axis === "x") { c.y = f.fixed + f.n * ex / 2; c.x = s; } else { c.x = f.fixed + f.n * ex / 2; c.y = s; }
+          // the face test passes AND the candidate's road meets every road of this face AND sits IN LINE with it: that road is centred on the mouth (2 mm) and
+          // the candidate's whole face lies within the lot's face, so it does not hang off to one side
+          ok = tileEdges(c).some(e => { const r = compare(f, e); return r && r.ok && e.lo >= f.lo - 1 && e.hi <= f.hi + 1 && roads.every(v => { const m = (v[0] + v[1]) / 2, u = e.iv.find(q => q[2] === v[2] && m >= q[0] && m < q[1]); return r.lo <= v[0] + 1 && r.hi >= v[1] - 1 && u && Math.abs((u[0] + u[1]) / 2 - m) <= 2 && (v[2] !== "road" || footEach(e, u)); }); });
+        }
+        if (ok) { found.set(d.id, d); break; }
+      }
+    }
+    out.push({ face: f.key, road: roads.map(v => Math.round(v[1] - v[0])), tiles: [...found.values()] });
+  }
+  return out;
 }
 function obb(it) {                                    // corners of a footprint, world
   const d = DEF[it.id], hw = d.w / 2, hl = d.l / 2;
@@ -201,7 +264,7 @@ let A = analyse();
 function wallEnds(d, rot) {
   const out = [], add = (side, type, ok) => {
     const ax = side[1] === "X", sg = side[0] === "+" ? 1 : -1, [nx, ny] = rot2(ax ? sg : 0, ax ? 0 : sg, rot);
-    out.push({ type, ok, nx, ny, half: (ax ? d.w : d.l) / 2, inset: d.inset || 2.9 });
+    out.push({ type, ok, nx, ny, half: (type === "F" && d.jhalf) || (ax ? d.w : d.l) / 2, inset: d.inset || 2.9 });   // a post's groove face is jhalf from its centre (the sprite box includes the cap overhang)
   };
   for (const s of d.m || []) add(s, "M", true);                                   // panels: a tongue at each end
   if (d.f) for (const s of ["+X", "-X", "+Y", "-Y"]) add(s, "F", d.f.includes(s));  // posts and gates: any face can be butted against, only some have the groove
@@ -223,6 +286,21 @@ function snapWall(it, wx, wy) {
   if (!best) return null;
   it.rot = best.rot; return [best.x, best.y];
 }
+// Block version of snapWall: one wall piece of a moving block, kept at its own rotation, against the walls that are NOT moving.
+// Returns the shift {score, dx, dy} that would seat its end in the other piece's end, or null when nothing is in reach.
+function wallSnapDelta(it, px, py, excl) {
+  const d = DEF[it.id]; if (!isWall(it) || (!d.m && !d.f)) return null;
+  const thr = Math.max(16, 30 / view.z); let best = null;
+  for (const a of wallEnds(d, it.rot)) for (const o of items) {
+    if (excl.has(o) || !isWall(o)) continue;
+    for (const b of wallEnds(DEF[o.id], o.rot)) {
+      if (a.type === b.type || Math.abs(a.nx + b.nx) > .01 || Math.abs(a.ny + b.ny) > .01) continue;
+      const ok = a.type === "F" ? a.ok : b.ok, gap = wallGap(a, b), x = o.x + b.nx * gap, y = o.y + b.ny * gap, raw = Math.hypot(x - px, y - py), score = raw + (ok ? 0 : 8);
+      if (raw < thr && (!best || score < best.score)) best = { score, dx: x - px, dy: y - py };
+    }
+  }
+  return best;
+}
 // the wall joints of a list of pieces: where a tongue end sits in a post's or gate's face, and whether that face has the groove
 function wallJoints(list) {
   const ws = list.filter(isWall), out = [];
@@ -239,17 +317,19 @@ function wallJoints(list) {
 }
 // footprint used for the overlap test: a panel's tongues are meant to sit inside the post, so only its body counts
 function obbBody(it) {
-  const d = DEF[it.id]; if (!d.m) return obb(it);
+  const d = DEF[it.id];
+  if (d.jhalf) { const h = d.jhalf; return [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => { const [p, q] = rot2(x, y, it.rot); return [p + it.x, q + it.y]; }); }   // a post: its body, not the cap overhang
+  if (!d.m) return obb(it);
   const hw = d.w / 2 - (d.inset || 2.9), hl = d.l / 2;
   return [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([x, y]) => { const [p, q] = rot2(x, y, it.rot); return [p + it.x, q + it.y]; });
 }
-function snapTile(it, wx, wy, alt) {
+function snapTile(it, wx, wy, alt, excl, strict) {               // excl: pieces that move with this one (never snapped to); strict: return null when nothing is near, instead of the 10 mm grid
   const base = { ...it, x: wx, y: wy };
   if (alt) return [wx, wy];
   const thr = Math.max(14, 28 / view.z), mine = tileEdges(base);
   let best = null;
   for (const o of items) {
-    if (o === it || DEF[o.id].kind !== "tile") continue;
+    if (o === it || (excl && excl.has(o)) || DEF[o.id].kind !== "tile") continue;
     for (const b of tileEdges(o)) for (const a of mine) {
       if (a.axis !== b.axis || a.n !== -b.n) continue;
       const dp = b.fixed - a.fixed;
@@ -264,7 +344,7 @@ function snapTile(it, wx, wy, alt) {
       }
     }
   }
-  return best ? [Math.round(best.x * 100) / 100, Math.round(best.y * 100) / 100] : [Math.round(wx / 10) * 10, Math.round(wy / 10) * 10];
+  return best ? [Math.round(best.x * 100) / 100, Math.round(best.y * 100) / 100] : strict ? null : [Math.round(wx / 10) * 10, Math.round(wy / 10) * 10];
 }
 const snapObj = (x, y, alt, g = 5) => alt ? [x, y] : [Math.round(x / g) * g, Math.round(y / g) * g];
 
@@ -316,9 +396,10 @@ function render(c, W, H, v, opt = {}) {
     for (let g = Math.floor(x0 / 80) * 80; g < x1; g += 80) { c.strokeStyle = g % 160 ? "rgba(128,128,140,.12)" : "rgba(128,128,140,.25)"; c.beginPath(); c.moveTo(g, y0); c.lineTo(g, y1); c.stroke(); }
     for (let g = Math.floor(y0 / 80) * 80; g < y1; g += 80) { c.strokeStyle = g % 160 ? "rgba(128,128,140,.12)" : "rgba(128,128,140,.25)"; c.beginPath(); c.moveTo(x0, g); c.lineTo(x1, g); c.stroke(); }
   }
-  const all = ghost && ghost.item ? [...items, ghost.item] : items;
-  const ana = ghost && ghost.item ? A : A;
-  for (const it of all) if (DEF[it.id].kind === "tile") drawItem(c, it, ana, { ghost: it === (ghost && ghost.item) });
+  const gl = ghost ? (ghost.items || (ghost.item ? [ghost.item] : [])) : [];       // what is being dragged in: one piece, or a whole favourite
+  const all = gl.length ? [...items, ...gl] : items;
+  const ana = A;
+  for (const it of all) if (DEF[it.id].kind === "tile") drawItem(c, it, ana, { ghost: gl.includes(it) });
   if (!opt.plain) {
     const showOk = $("#showJoins").checked;               // good joins are hidden by default now that the tiles are pictures
     for (const j of A.joins) {
@@ -331,16 +412,55 @@ function render(c, W, H, v, opt = {}) {
     for (const { e, v: iv } of A.open) { c.beginPath(); if (e.axis === "x") { c.moveTo(iv[0], e.fixed); c.lineTo(iv[1], e.fixed); } else { c.moveTo(e.fixed, iv[0]); c.lineTo(e.fixed, iv[1]); } c.stroke(); }
     c.setLineDash([]);
   }
-  for (const it of all) if (DEF[it.id].kind === "object") drawItem(c, it, A, { ghost: it === (ghost && ghost.item) });
+  for (const it of all) if (DEF[it.id].kind === "object") drawItem(c, it, A, { ghost: gl.includes(it) });
   if (!opt.plain) for (const j of (ghost && ghost.item && DEF[ghost.item.id].wall ? wallJoints([...items, ghost.item]) : A.wj)) {      // wall joints: green = groove faces the tongue, red = wrong side
     const r = Math.max(3.2, 6 / v.z); c.beginPath(); c.arc(j.x, j.y, r, 0, 7); c.fillStyle = j.ok ? "#1a9d55" : "#e5384f"; c.fill(); c.lineWidth = 1.5 / v.z; c.strokeStyle = "#fff"; c.stroke();
     if (!j.ok) { c.beginPath(); c.moveTo(j.x - r * .5, j.y - r * .5); c.lineTo(j.x + r * .5, j.y + r * .5); c.moveTo(j.x - r * .5, j.y + r * .5); c.lineTo(j.x + r * .5, j.y - r * .5); c.stroke(); }
   }
-  if (!opt.plain && sel) {
-    const d = DEF[sel.id]; c.save(); c.translate(sel.x, sel.y); c.rotate(rad(sel.rot)); c.strokeStyle = "#6c4cff"; c.lineWidth = 3 / v.z; c.setLineDash([8 / v.z, 5 / v.z]);
+  if (!opt.plain) for (const s of selected()) {
+    const d = DEF[s.id]; c.save(); c.translate(s.x, s.y); c.rotate(rad(s.rot)); c.strokeStyle = "#6c4cff"; c.lineWidth = 3 / v.z; c.setLineDash([8 / v.z, 5 / v.z]);
     c.strokeRect(-d.w / 2 - 3, -d.l / 2 - 3, d.w + 6, d.l + 6); c.restore();
   }
+  if (!opt.plain && boxSel) {
+    c.save(); c.setLineDash([6 / v.z, 4 / v.z]); c.lineWidth = 1.5 / v.z; c.strokeStyle = "#6c4cff"; c.fillStyle = "rgba(108,76,255,.10)";
+    c.fillRect(boxSel.x0, boxSel.y0, boxSel.x1 - boxSel.x0, boxSel.y1 - boxSel.y0); c.strokeRect(boxSel.x0, boxSel.y0, boxSel.x1 - boxSel.x0, boxSel.y1 - boxSel.y0); c.restore();
+  }
 }
+const groupItems = () => group.filter(i => items.includes(i));                  // shift+click / shift+drag: several items selected at once (stale entries after undo drop out)
+// Grouping: an item (building, prop, wall piece) whose centre lies on a tile rides with that tile when the tile is moved, turned or copied.
+// Switch it off with the "Move objects with their tile" box. Riders are found when the move starts.
+const rideOn = () => { const c = $("#rideOn"); return !c || c.checked; };
+function ridersOf(list) {
+  if (!rideOn()) return [];
+  const tl = list.filter(i => DEF[i.id].kind === "tile"), out = [];
+  if (!tl.length) return out;
+  for (const o of items) {
+    if (list.includes(o) || DEF[o.id].kind === "tile") continue;
+    if (tl.some(t => { const d = DEF[t.id], [lx, ly] = rot2(o.x - t.x, o.y - t.y, -t.rot); return Math.abs(lx) <= d.w / 2 && Math.abs(ly) <= d.l / 2; })) out.push(o);
+  }
+  return out;
+}
+// Layer locking: a locked layer cannot be clicked, dragged or box-selected, so props and buildings can be placed over road tiles without moving the ground.
+const layerOf = d => d.kind === "tile" ? "tile" : d.prop ? "prop" : d.wall ? "wall" : "building";
+const isLocked = it => { const c = $("#lock_" + layerOf(DEF[it.id])); return !!(c && c.checked); };
+function lockChanged() {
+  $("#lockTog").classList.toggle("on", ["tile", "building", "wall", "prop"].some(k => $("#lock_" + k).checked));
+  try { localStorage.setItem("mb_lock", JSON.stringify(["tile", "building", "wall", "prop"].filter(k => $("#lock_" + k).checked))); } catch (e) {}
+  if (sel && isLocked(sel)) sel = null; group = group.filter(i => !isLocked(i)); updateUI(); draw();
+}
+const withRiders = list => [...list, ...ridersOf(list)];
+const selected = () => { const g = groupItems(); return g.length > 1 ? g : sel ? [sel] : []; };
+// Saved groups: pieces sharing a gid are one unit. Clicking any member selects them all, so they move, turn (with the map), copy and delete together.
+// Group / Ungroup are on the toolbar (after Redo), the right-click menu and Ctrl+G / Ctrl+Shift+G.
+const grpOf = it => it.gid ? items.filter(i => i.gid === it.gid && !isLocked(i)) : [it];
+function tidyGroups() {                                           // a group of one piece is no group: drop its gid
+  const n = {}; for (const i of items) if (i.gid) n[i.gid] = (n[i.gid] || 0) + 1;
+  for (const i of items) if (i.gid && n[i.gid] < 2) delete i.gid;
+}
+const canGroup = () => { const s = selected(); return s.length > 1 && !s.every(i => i.gid && i.gid === s[0].gid); };
+const canUngroup = () => selected().some(i => i.gid);
+function groupSel() { if (!canGroup()) return; const s = selected(), id = gidN++; for (const i of s) i.gid = id; tidyGroups(); group = s.slice(); commit(); }
+function ungroupSel() { if (!canUngroup()) return; const s = selected(); for (const i of s) delete i.gid; group = s.length > 1 ? s.slice() : []; commit(); }
 function draw() { render(ctx, cv.width / devicePixelRatio, cv.height / devicePixelRatio, view, { dpr: devicePixelRatio }); }
 function resize() {
   const r = cv.getBoundingClientRect(); cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio;
@@ -359,7 +479,7 @@ function fit(W, H, v) {
 }
 
 // ---------------------------------------------------------------- state
-function snapshot() { return JSON.stringify(items.map(({ uid, id, x, y, rot }) => ({ uid, id, x, y, rot }))); }
+function snapshot() { return JSON.stringify(items.map(({ uid, id, x, y, rot, gid }) => ({ uid, id, x, y, rot, gid }))); }
 function commit() {
   undoS.push(lastSnap); redoS = []; lastSnap = snapshot(); changed();
 }
@@ -388,16 +508,17 @@ function rotateMap(dir) {
 }
 $("#bRotL").onclick = () => rotateMap(1);
 $("#bRotR").onclick = () => rotateMap(-1);
-$("#bNew").onclick = () => { if (!dirty || !items.length || confirm("Discard the unsaved changes and start a new map?")) { items = []; sel = null; undoS = []; redoS = []; lastSnap = "[]"; filePath = null; renderCfg = {}; $("#name").value = "Untitled layout"; $("#notes").value = ""; changed(); dirty = false; fileLabel(); fit(); } };
+$("#bNew").onclick = () => { if (!dirty || !items.length || confirm("Discard the unsaved changes and start a new map?")) { ["tile", "building", "wall", "prop"].forEach(k => $("#lock_" + k).checked = false); lockChanged(); items = []; sel = null; undoS = []; redoS = []; lastSnap = "[]"; filePath = null; renderCfg = {}; $("#name").value = "Untitled layout"; $("#notes").value = ""; changed(); dirty = false; fileLabel(); fit(); } };
 
 function serialise() {
   return { name: $("#name").value, notes: $("#notes").value, unit: "mm at 1:56, y up, x,y = footprint centre, rot = degrees CCW", view,
     render: renderCfg, scale: scaleId,
-    items: items.map(i => { const d = DEF[i.id]; return { uid: i.uid, id: i.id, kind: d.kind, ...(d.kind === "tile" ? { sku: d.sku } : { num: d.num, label: d.label }), x: i.x, y: i.y, rot: i.rot, w: d.w, l: d.l }; }) };
+    items: items.map(i => { const d = DEF[i.id]; return { uid: i.uid, id: i.id, kind: d.kind, ...(d.kind === "tile" ? { sku: d.sku } : { num: d.num, label: d.label }), x: i.x, y: i.y, rot: i.rot, ...(i.gid ? { gid: i.gid } : {}), w: d.w, l: d.l }; }) };
 }
 function load(o, path) {
   const LG = (LIB && LIB.legacy) || {};
-  items = (o.items || []).map(i => ({ ...i, id: LG[i.id] || i.id })).filter(i => DEF[i.id]).map(i => ({ uid: i.uid || uidN++, id: i.id, x: i.x, y: i.y, rot: i.rot }));
+  items = (o.items || []).map(i => ({ ...i, id: LG[i.id] || i.id })).filter(i => DEF[i.id]).map(i => ({ uid: i.uid || uidN++, id: i.id, x: i.x, y: i.y, rot: i.rot, ...(i.gid ? { gid: i.gid } : {}) }));
+  gidN = Math.max(gidN, ...items.map(i => (i.gid || 0) + 1)); tidyGroups();
   const lost = (o.items || []).length - items.length;
   uidN = Math.max(uidN, ...items.map(i => i.uid + 1), 1); sel = null; undoS = []; redoS = []; lastSnap = snapshot();
   filePath = path || null; renderCfg = o.render || {}; setScale(o.scale || "28", true);
@@ -605,6 +726,8 @@ function sizeHtml() {
   return U.map(u => `<div class="sz"><b>${f(m[0] * u.k, u)} × ${f(m[1] * u.k, u)}</b><span>${u.n}</span></div>`).join("") + `<div class="szcap">${SCALES[scaleId].name} scale · a long tile edge is ${SCALES[scaleId].tile} mm</div>`;
 }
 function updateUI() {
+  { const mb = $("#bSelMir"); mb.hidden = !(sel && groupItems().length <= 1 && TWIN[sel.id]); }
+  { const g = $("#bGroup"), u = $("#bUngroup"); if (g) { g.disabled = !canGroup(); u.disabled = !canUngroup(); const none = !selected().length; $("#bFav").disabled = none; for (const id of ["bSelRot", "bSelDup", "bSelDel"]) $("#" + id).disabled = none; } }
   // ONE SCALE PER MAP: the scale can be changed at any time, but it always changes the WHOLE map (every size is multiplied by the same ratio),
   // so pieces of 15, 28 and 32 mm are never mixed.
   { const sel = $("#scaleSel"); sel.disabled = false;
@@ -620,6 +743,7 @@ function updateUI() {
     "";
   $("#status").innerHTML = `${bad ? `<span class="bad">${bad} mismatch</span> · ` : ""}${A.open.length ? `<span class="warn">${A.open.length} open</span> · ` : ""}<span class="ok">${ok} joined</span>${dirty ? " · unsaved" : ""}`;
   const b = $("#inspBody");
+  if (groupItems().length > 1) { const gs = groupItems(); b.className = "mut"; b.textContent = gs.length + (gs.every(i => i.gid && i.gid === gs[0].gid) ? " items, grouped (Ungroup splits them). " : " items selected (Group, Ctrl+G, keeps them together). ") + "Drag one to move them all, arrow keys nudge them (Shift = bigger steps), Ctrl+D copies them, Delete removes them. Click empty space to let go."; return; }
   if (!sel) { b.className = "mut"; b.textContent = "Nothing selected"; return; }
   const d = DEF[sel.id]; b.className = "";
   const warn = [A.over.has(sel) && "overlaps another item", A.road.has(sel) && "a building stands on the road"].filter(Boolean);
@@ -627,35 +751,72 @@ function updateUI() {
   b.innerHTML = `<b>${d.num ? d.num + " · " : ""}${d.label}</b><div class="mut">${d.sku || d.folder} · ${sz(d.w)} × ${sz(d.l)} mm</div>
    <label>x <input type="number" id="ix" value="${Math.round(sel.x * 10) / 10}"></label><label>y <input type="number" id="iy" value="${Math.round(sel.y * 10) / 10}"></label>
    <label>rotation <input type="number" id="ir" step="${d.kind === "tile" ? 90 : 5}" value="${sel.rot}"></label>
-   <div style="display:flex;gap:6px;margin-top:6px"><button id="bR">Rotate 90°</button><button id="bD">Duplicate</button><button id="bX">Delete</button></div>
+   ${d.group === "Parking" ? fitHtml(sel) : ""}
    ${warn.length ? `<p class="bad">⚠ ${warn.join(", ")}</p>` : ""}${note ? `<p class="warn">⚠ ${note} (allowed)</p>` : ""}`;
   const set = () => { sel.x = +$("#ix").value; sel.y = +$("#iy").value; sel.rot = ((+$("#ir").value % 360) + 360) % 360; if (d.kind === "tile") sel.rot = Math.round(sel.rot / 90) * 90 % 360; commit(); };
   ["#ix", "#iy", "#ir"].forEach(s => $(s).onchange = set);
-  $("#bR").onclick = () => rotSel(90); $("#bD").onclick = dup; $("#bX").onclick = del;
 }
-function rotSel(deg) { if (!sel) return; sel.rot = (sel.rot + deg + 360) % 360; commit(); }
-function del() { if (!sel) return; items = items.filter(i => i !== sel); sel = null; commit(); }
-function dup() { if (!sel) return; const n = { ...sel, uid: uidN++, x: sel.x + 20, y: sel.y - 20 }; items.push(n); sel = n; commit(); }
+// Mirror twins: tiles that are exact left/right images of each other (same size, edges reversed; checked in the browser). The button swaps one for the other.
+// The offset tees (offteeR/L, offolteeR/L) are NOT mirror images (different road widths and ends), so they are left out.
+const TWIN = {};
+for (const [a, b] of [["shiftL", "shiftR"], ["diagR", "diagL"], ["mergeAL", "mergeAR"], ["mergeBL", "mergeBR"], ["olteeR", "olteeL"], ["olshiftL", "olshiftR"],
+  ["offdead", "offdeadR"], ["oloffdead", "oloffdeadR"], ["ltransR", "ltransL"], ["oldiagR", "oldiagL"],
+  ["parking", "parkingR"], ["parking_ext_entry", "parking_ext_entryR"], ["parking_ext_mid", "parking_ext_midR"], ["parking_ext_end", "parking_ext_endR"],
+  ["parking_side_entry", "parking_side_entryR"], ["parking_side_mid", "parking_side_midR"], ["parking_side_end", "parking_side_endR"]]) { TWIN[a] = b; TWIN[b] = a; }
+function mirrorSel() {
+  if (!sel || !TWIN[sel.id] || !DEF[TWIN[sel.id]]) return;
+  sel.id = TWIN[sel.id]; tilesRev++; commit();
+}
+function turnWithRiders(t, deg) { for (const o of ridersOf([t])) { const [nx, ny] = rot2(o.x - t.x, o.y - t.y, deg); o.x = Math.round((t.x + nx) * 10) / 10; o.y = Math.round((t.y + ny) * 10) / 10; o.rot = (o.rot + deg + 360) % 360; } }
+function fitHtml(it) {
+  const fl = fitList(it); if (!fl.length) return "";
+  return "<h3>Tiles that fit this lot</h3>" + fl.map((f, i) => {
+    const by = {}; for (const t of f.tiles) (by[t.group] = by[t.group] || []).push(t.label.replace(/ \((?:left|right)\)$/, ""));
+    const names = Object.entries(by).map(([g, l]) => `<b>${g}</b>: ${[...new Set(l)].join(", ")}`).join("<br>");
+    return `<details${fl.length === 1 ? " open" : ""}><summary>${fl.length > 1 ? "Road face " + (i + 1) + " (" + f.road.join(" + ") + " mm of road)" : "Road face (" + f.road.join(" + ") + " mm of road)"}: ${f.tiles.length} tiles</summary><div class="mut" style="font-size:11px;line-height:1.5">${names || "none in the library"}</div></details>`;
+  }).join("");
+}
+function rotSel(deg) {
+  const g = selected(); if (!g.length) return;
+  if (g.length > 1) {                                              // several selected: turn the block about its middle (10 mm grid), every piece and what stands on it
+    const xs = g.map(i => i.x), ys = g.map(i => i.y), cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 20) * 10, cy = Math.round((Math.min(...ys) + Math.max(...ys)) / 20) * 10;
+    for (const o of withRiders(g)) { const [nx, ny] = rot2(o.x - cx, o.y - cy, deg); o.x = Math.round((cx + nx) * 10) / 10; o.y = Math.round((cy + ny) * 10) / 10; o.rot = (o.rot + deg + 360) % 360; }
+    commit(); return;
+  }
+  if (!sel) return; if (DEF[sel.id].kind === "tile") turnWithRiders(sel, deg); sel.rot = (sel.rot + deg + 360) % 360; commit();
+}
+function del() { const g = selected(); if (!g.length) return; items = items.filter(i => !g.includes(i)); tidyGroups(); sel = null; group = []; commit(); }
+function dup() {
+  const g0 = selected(); if (!g0.length) return; const g = withRiders(g0); const ns = g.map(o => ({ ...o, uid: uidN++, x: o.x + 20, y: o.y - 20 }));
+  const gm = {}; for (const n of ns) if (n.gid) n.gid = gm[n.gid] = gm[n.gid] || gidN++;       // a copy of a group is its own new group
+  const cnt = {}; for (const n of ns) if (n.gid) cnt[n.gid] = (cnt[n.gid] || 0) + 1; for (const n of ns) if (n.gid && cnt[n.gid] < 2) delete n.gid;
+  items.push(...ns); const n0 = ns.slice(0, g0.length); sel = n0[n0.length - 1]; group = n0.length > 1 ? n0 : []; commit(); }
 addEventListener("keydown", e => {
-  if (e.target.matches("input,textarea,select")) return;
+  const tg = e.target;                                            // only typing fields keep their keys; a ticked checkbox or button must not freeze the shortcuts
+  if (tg.matches("textarea,select") || (tg.matches("input") && !/^(checkbox|radio|button|range|color)$/.test(tg.type))) return;
+  if (e.code === "Space" && tg.matches("input,button")) return;
   if (e.code === "Space") { spaceDown = true; e.preventDefault(); }
   const k = e.key.toLowerCase();
-  if (k === "r") { const t = ghost && ghost.item ? ghost.item : sel; if (t) { t.rot = (t.rot + (e.shiftKey ? -90 : 90) + 360) % 360; if (t === sel) commit(); else draw(); } }
+  if (k === "r" && !ghost && selected().length > 1) rotSel(e.shiftKey ? -90 : 90);
+  else if (k === "r") { const t = ghost && ghost.item ? ghost.item : sel; if (t) { if (t === sel && DEF[t.id].kind === "tile") turnWithRiders(t, e.shiftKey ? -90 : 90); t.rot = (t.rot + (e.shiftKey ? -90 : 90) + 360) % 360; if (t === sel) commit(); else draw(); } }
+  else if (k === "m" && !e.ctrlKey && !e.metaKey) mirrorSel();
   else if (k === "[") rotateMap(1);
   else if (k === "]") rotateMap(-1);
   else if (k === "delete" || k === "backspace") del();
   else if ((e.ctrlKey || e.metaKey) && k === "d") { e.preventDefault(); dup(); }
+  else if ((e.ctrlKey || e.metaKey) && k === "g") { e.preventDefault(); e.shiftKey ? ungroupSel() : groupSel(); }
+  else if (k === "escape") closeCtx();
   else if ((e.ctrlKey || e.metaKey) && k === "s") { e.preventDefault(); e.shiftKey ? saveAs() : save(); }
   else if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); $("#bUndo").onclick(); }
   else if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); $("#bRedo").onclick(); }
-  else if (k.startsWith("arrow") && sel) { e.preventDefault(); const s = e.shiftKey ? 20 : 5; sel.x += k === "arrowright" ? s : k === "arrowleft" ? -s : 0; sel.y += k === "arrowup" ? s : k === "arrowdown" ? -s : 0; commit(); }
+  else if (k.startsWith("arrow") && selected().length) { e.preventDefault(); const s = e.shiftKey ? 20 : 5; for (const o of withRiders(selected())) { o.x += k === "arrowright" ? s : k === "arrowleft" ? -s : 0; o.y += k === "arrowup" ? s : k === "arrowdown" ? -s : 0; } commit(); }
 });
 addEventListener("keyup", e => { if (e.code === "Space") spaceDown = false; });
 
 // ---------------------------------------------------------------- pointer
 function hit(wx, wy) {
   for (const kind of ["object", "tile"]) for (let i = items.length - 1; i >= 0; i--) {
-    const it = items[i], d = DEF[it.id]; if (d.kind !== kind) continue;
+    const it = items[i], d = DEF[it.id]; if (d.kind !== kind || isLocked(it)) continue;
     const [lx, ly] = rot2(wx - it.x, wy - it.y, -it.rot);
     if (Math.abs(lx) <= d.w / 2 && Math.abs(ly) <= d.l / 2) return it;
   }
@@ -666,29 +827,99 @@ const overCanvas = e => { const r = cv.getBoundingClientRect(); return e.clientX
 cv.addEventListener("pointerdown", e => {
   const [sx, sy] = pos(e), [wx, wy] = toW(sx, sy);
   if (e.button === 1 || spaceDown) { pan = { sx, sy, ox: view.ox, oy: view.oy }; return; }
+  if (e.button === 2) return;                                 // right button: the context menu decides the selection
   const h = hit(wx, wy);
-  if (h) { sel = h; drag = { it: h, dx: wx - h.x, dy: wy - h.y, moved: false }; cv.setPointerCapture(e.pointerId); }
-  else { sel = null; pan = { sx, sy, ox: view.ox, oy: view.oy }; cv.setPointerCapture(e.pointerId); }
+  if (e.shiftKey) {                                          // shift+click adds or removes one item (a whole group at once); shift+drag on empty space draws a box that adds everything inside it
+    if (h) {
+      let g = groupItems(); if (sel && !g.includes(sel)) g = [...g, sel];
+      const mem = grpOf(h);
+      group = g.includes(h) ? g.filter(i => !mem.includes(i)) : [...g, ...mem.filter(i => !g.includes(i))]; sel = group.includes(h) ? h : group[group.length - 1] || null;
+      if (group.length < 2) group = [];
+    } else { boxSel = { x0: wx, y0: wy, x1: wx, y1: wy, base: selected().slice() }; cv.setPointerCapture(e.pointerId); }
+    updateUI(); draw(); return;
+  }
+  if (h) {
+    if (!groupItems().includes(h)) { sel = h; group = h.gid ? grpOf(h) : []; if (group.length < 2) group = []; }
+    else sel = h;
+    const g = groupItems();
+    const all = withRiders(selected());
+    drag = { it: h, dx: wx - h.x, dy: wy - h.y, moved: false, mates: g.length > 1 ? all.filter(i => i !== h).map(i => ({ it: i, ox: i.x - h.x, oy: i.y - h.y })) : null,
+             riders: g.length > 1 ? null : all.filter(i => i !== h).map(i => ({ it: i, ox: i.x - h.x, oy: i.y - h.y })) };
+    cv.setPointerCapture(e.pointerId);
+  }
+  else { sel = null; group = []; pan = { sx, sy, ox: view.ox, oy: view.oy }; cv.setPointerCapture(e.pointerId); }
   updateUI(); draw();
 });
-addEventListener("pointermove", e => {
+// Edge scrolling: while a tile, a selection or a box is being dragged and the pointer is near the map's edge, the map scrolls that way
+// (faster the closer to the edge) and the dragged thing follows, so a tile can be carried farther than one screen.
+let lastPtr = null, edgeRaf = 0, edgeT = 0;
+const EDGE = 48, EDGE_MAX = 16;
+function edgeStep(e) {
+  const r = cv.getBoundingClientRect(); if (!overCanvas(e)) return [0, 0];
+  const k = (d) => d < EDGE ? Math.min(1, (EDGE - d) / EDGE) * EDGE_MAX : 0;
+  return [k(e.clientX - r.left) - k(r.right - e.clientX), k(e.clientY - r.top) - k(r.bottom - e.clientY)];
+}
+function edgeTick() {
+  if (edgeRaf || !lastPtr || !(drag || boxSel)) return;
+  const [dx, dy] = edgeStep(lastPtr); if (!dx && !dy) return;
+  edgeRaf = requestAnimationFrame(t => {
+    edgeRaf = 0;
+    if (!lastPtr || !(drag || boxSel)) return;
+    const [ex, ey] = edgeStep(lastPtr); if (!ex && !ey) { edgeT = 0; return; }
+    const f = edgeT ? Math.min(t - edgeT, 100) / 16.7 : 1; edgeT = t;          // scroll speed is per second, not per frame
+    view.ox += ex * f; view.oy += ey * f; onMove(lastPtr); edgeTick();
+  });
+}
+addEventListener("pointermove", e => { lastPtr = e; onMove(e); edgeTick(); });
+function onMove(e) {
+  if (boxSel) {
+    const [wx, wy] = toW(...pos(e)); boxSel.x1 = wx; boxSel.y1 = wy;
+    const x0 = Math.min(boxSel.x0, wx), x1 = Math.max(boxSel.x0, wx), y0 = Math.min(boxSel.y0, wy), y1 = Math.max(boxSel.y0, wy);
+    const inside = [...new Set(items.filter(i => !isLocked(i) && i.x >= x0 && i.x <= x1 && i.y >= y0 && i.y <= y1).flatMap(grpOf))];
+    group = [...new Set([...boxSel.base, ...inside])]; sel = group[group.length - 1] || null; if (group.length < 2) group = []; updateUI(); draw(); return;
+  }
   if (pan) { const [sx, sy] = pos(e); view.ox = pan.ox + sx - pan.sx; view.oy = pan.oy + sy - pan.sy; draw(); return; }
   if (!drag) return;
   const [sx, sy] = pos(e), [wx, wy] = toW(sx, sy);
-  if (drag.fromPal) {
+  if (drag.fav) {
+    if (!overCanvas(e)) { ghost = null; draw(); return; }
+    const st = e.altKey ? 1 : 20, ox = Math.round(wx / st) * st, oy = Math.round(wy / st) * st;     // the first piece follows the pointer (20 mm steps, Alt = 1 mm)
+    ghost = { items: drag.fav.map(i => ({ ...i, uid: 0, x: ox + i.x, y: oy + i.y })) }; draw();
+  } else if (drag.fromPal) {
     if (!overCanvas(e)) { ghost = null; draw(); return; }
     const d = drag.def, base = ghost && ghost.item ? ghost.item : { uid: 0, id: d.id, x: 0, y: 0, rot: 0 };
     const [x, y] = d.kind === "tile" ? snapTile(base, wx, wy, e.altKey) : (d.wall && !e.altKey && snapWall(base, wx, wy)) || snapObj(wx, wy, e.altKey, d.prop || d.wall ? 2 : 5);
     base.x = x; base.y = y; ghost = { item: base }; draw();
   } else if (drag.it) {
     const it = drag.it; drag.moved = true;
+    if (drag.mates) {                                        // a whole selection moves as one block: free movement on a 1 mm step, no snapping
+      let nx = Math.round(wx - drag.dx), ny = Math.round(wy - drag.dy);
+      if (!e.altKey) {                                       // the block's tiles still snap to the tiles that are NOT moving (buildings and props on top ride along), and its wall pieces to the walls that are not moving; Alt = no snap
+        const mv = [{ it, ox: 0, oy: 0 }, ...drag.mates], excl = new Set(mv.map(m => m.it)); let best = null;
+        for (const m of mv) {
+          if (DEF[m.it.id].kind === "tile") {
+            const s = snapTile(m.it, nx + m.ox, ny + m.oy, false, excl, true); if (!s) continue;
+            const dx = s[0] - (nx + m.ox), dy = s[1] - (ny + m.oy), d = Math.hypot(dx, dy); if (!best || d < best.d) best = { d, dx, dy };
+          } else {                                          // a wall piece: its tongue or groove end seats against a wall piece that is not moving
+            const w = wallSnapDelta(m.it, nx + m.ox, ny + m.oy, excl); if (w && (!best || w.score < best.d)) best = { d: w.score, dx: w.dx, dy: w.dy };
+          }
+        }
+        if (best) { nx += best.dx; ny += best.dy; }
+      }
+      it.x = nx; it.y = ny;
+      for (const m of drag.mates) { m.it.x = nx + m.ox; m.it.y = ny + m.oy; }
+      tilesRev++; A = analyse(); draw(); return;
+    }
     const [x, y] = DEF[it.id].kind === "tile" ? snapTile(it, wx - drag.dx, wy - drag.dy, e.altKey) : (DEF[it.id].wall && !e.altKey && snapWall(it, wx - drag.dx, wy - drag.dy)) || snapObj(wx - drag.dx, wy - drag.dy, e.altKey, DEF[it.id].prop || DEF[it.id].wall ? 2 : 5);
-    it.x = x; it.y = y; tilesRev++; A = analyse(); draw();
+    it.x = x; it.y = y; for (const m of drag.riders || []) { m.it.x = x + m.ox; m.it.y = y + m.oy; }
+    tilesRev++; A = analyse(); draw();
   }
-});
+}
 addEventListener("pointerup", e => {
-  pan = null;
-  if (drag && drag.fromPal && ghost && ghost.item && overCanvas(e)) { const n = { ...ghost.item, uid: uidN++ }; items.push(n); sel = n; commit(); }
+  pan = null; lastPtr = null; edgeT = 0;
+  if (boxSel) { boxSel = null; updateUI(); draw(); return; }
+  if (drag && drag.fav && ghost && ghost.items && overCanvas(e)) { const ns = ghost.items.map(i => ({ ...i, uid: uidN++ })); items.push(...ns); sel = ns[ns.length - 1]; group = ns.length > 1 ? ns : []; commit(); }
+  else if (drag && drag.fromPal && ghost && ghost.item && overCanvas(e)) { const n = { ...ghost.item, uid: uidN++ }; items.push(n); sel = n; commit(); }
   else if (drag && drag.it && drag.moved) commit();
   ghost = null; drag = null; draw();
 });
@@ -734,4 +965,160 @@ function closeMenus() { document.querySelectorAll(".mlist").forEach(m => { m.hid
 document.querySelectorAll(".mbtn").forEach(b => { b.onclick = e => { e.stopPropagation(); const m = $("#" + b.dataset.menu), was = m.hidden; closeMenus(); m.hidden = !was; }; });
 addEventListener("click", closeMenus);
 addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
+try { const l = JSON.parse(localStorage.getItem("mb_lock") || "[]"); for (const k of l) { const c = $("#lock_" + k); if (c) c.checked = true; } } catch (e) {}
+["tile", "building", "wall", "prop"].forEach(k => { const c = $("#lock_" + k); if (c) c.onchange = lockChanged; });
+$("#lockTog").classList.toggle("on", ["tile", "building", "wall", "prop"].some(k => $("#lock_" + k).checked));
 $("#bHelp").onclick = () => { $("#hint").hidden = !$("#hint").hidden; };
+
+// ---------------------------------------------------------------- favourite layouts
+// A favourite is a named set of pieces kept in this browser (localStorage) with positions relative to its first piece, so the
+// tiles stay lined up. It can be put into any map at the middle of the view, exported as a small .json file, and imported.
+const favGet = () => { try { return JSON.parse(localStorage.getItem("mb_favs") || "[]"); } catch (e) { return []; } };
+const favPut = l => { try { localStorage.setItem("mb_favs", JSON.stringify(l)); return true; } catch (e) { alert("The browser has no room left to keep favourites."); return false; } };
+function favFromSelection(name) {
+  const g = selected(); if (!g.length) return null;
+  const o = g[0];
+  return { name, items: g.map(i => { const { uid, x, y, gid, ...rest } = i; return { ...rest, x: Math.round((x - o.x) * 10) / 10, y: Math.round((y - o.y) * 10) / 10 }; }) };
+}
+function favInsert(f) {
+  const ok = f.items.filter(i => DEF[i.id]); if (!ok.length) { alert("None of these pieces exist in this version's library."); return; }
+  const [cx, cy] = toW(cv.width / devicePixelRatio / 2, cv.height / devicePixelRatio / 2), ox = Math.round(cx / 20) * 20, oy = Math.round(cy / 20) * 20;
+  const ns = ok.map(i => ({ ...i, uid: uidN++, x: ox + i.x, y: oy + i.y }));
+  items.push(...ns); sel = ns[ns.length - 1]; group = ns.length > 1 ? ns : []; commit();
+  if (ok.length < f.items.length) alert((f.items.length - ok.length) + " piece(s) are not in this library and were left out.");
+}
+function favRender() {
+  const l = favGet(), box = $("#favList");
+  box.innerHTML = l.length ? "" : '<p class="mut">No favourites yet.</p>';
+  l.forEach((f, i) => {
+    const row = document.createElement("div"); row.style.cssText = "display:flex;gap:6px;align-items:center;margin:4px 0";
+    row.innerHTML = `<span style="flex:1"><b></b> <span class="mut">${f.items.length} piece${f.items.length > 1 ? "s" : ""}</span></span><button type="button">Put in map</button><button type="button">Export</button><button type="button">Delete</button>`;
+    row.querySelector("b").textContent = f.name;
+    const [bi, be, bd] = row.querySelectorAll("button");
+    bi.onclick = () => { $("#dFav").close(); favInsert(f); };
+    be.onclick = () => favExport(f);
+    bd.onclick = () => { const n = favGet(); n.splice(i, 1); favPut(n); favRender(); };
+    box.appendChild(row);
+  });
+  $("#favSave").disabled = !selected().length;
+  if (palTab === "fav") buildPalette();                           // keep the Favourites tab in step with the list
+}
+// A small plan-view picture of a favourite (each piece as its footprint rectangle) for the ready-made cards.
+function favThumb(its) {
+  const bx = its.map(i => { const d = DEF[i.id], r = rot2(d.w / 2, d.l / 2, i.rot), r2 = rot2(d.w / 2, -d.l / 2, i.rot); return [Math.max(Math.abs(r[0]), Math.abs(r2[0])), Math.max(Math.abs(r[1]), Math.abs(r2[1]))]; });
+  const ex = Math.max(...its.map((i, k) => Math.abs(i.x) + bx[k][0])), ey = Math.max(...its.map((i, k) => Math.abs(i.y) + bx[k][1])), sc = 26 / Math.max(ex, ey);
+  const r = its.map((i, k) => { const d = DEF[i.id], gate = /_(Pedestrian|Vehicle)$/.test(i.id), pil = /_(Straight|Corner|End|T|Cross)$/.test(i.id), w = (i.rot % 180 ? d.l : d.w) * sc, h = (i.rot % 180 ? d.w : d.l) * sc;
+    return `<rect x="${(28 + i.x * sc - w / 2).toFixed(1)}" y="${(28 - i.y * sc - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${!i.id.startsWith("wall_") ? "#e0b84a" : gate ? "#e8a24a" : pil ? "#6b6b6b" : "#b88a6a"}"/>`; }).join("");
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#dfe6d6"/>${r}</svg>`);
+}
+// The Favourites tab in the left pane: the same saved sets as the Favourites dialog (one shared list), with save, put in map, export, delete and import.
+function favTab() {
+  const q = $("#q").value.toLowerCase(), l = favGet(), box = $("#list");
+  box.innerHTML = '<div class="mut" style="font-size:11px;margin-bottom:6px">Select pieces on the map (<kbd>Shift</kbd> + left click for several), name them and save. Saved sets can be put into any map.</div>' +
+    '<div style="display:flex;gap:6px"><input id="favName2" placeholder="Name for the selected pieces" spellcheck="false" style="flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)"><button id="favSave2" class="primary" type="button">Save</button></div>' +
+    '<div style="margin:6px 0 10px"><button id="favImport2" type="button">Import file…</button></div>';
+  $("#favSave2").onclick = () => {
+    if (!selected().length) { alert("Select some pieces on the map first (Shift + left click for several)."); return; }
+    const name = $("#favName2").value.trim() || "Favourite " + (favGet().length + 1), f = favFromSelection(name);
+    const n = favGet().filter(x => x.name !== name); n.push(f); if (favPut(n)) buildPalette();
+  };
+  $("#favName2").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#favSave2").click(); } });
+  $("#favImport2").onclick = () => $("#favFile").click();
+  const bf = BFAV.map((f, i) => [f, i]).filter(([f]) => f.items.every(i => DEF[i.id]) && (!q || (f.name + " " + (f.keywords || "")).toLowerCase().includes(q)));
+  if (bf.length) {
+    box.insertAdjacentHTML("beforeend", '<div class="grp">Ready-made</div>');
+    for (const [f, i] of bf) {
+      const row = document.createElement("div"); row.className = "fcard"; row.dataset.b = i; row.title = (f.note ? f.note + " " : "") + "Drag onto the map, or press Put in map.";
+      row.innerHTML = `<img src="${favThumb(f.items)}" draggable="false"><div style="flex:1;min-width:0"><div class="t"></div><div class="s">${f.items.length} pieces${f.note ? " · " + f.note.split(";")[0] : ""}</div><div class="fb"><button type="button">Put in map</button></div></div>`;
+      row.querySelector(".t").textContent = f.name;
+      row.querySelector("button").onclick = () => favInsert(f);
+      box.appendChild(row);
+    }
+    box.insertAdjacentHTML("beforeend", '<div class="grp">Your favourites</div>');
+  }
+  const shown = l.map((f, i) => [f, i]).filter(([f]) => !q || f.name.toLowerCase().includes(q));
+  if (!shown.length) { box.insertAdjacentHTML("beforeend", `<p class="mut">${l.length ? "No favourite matches the search." : "No favourites yet."}</p>`); return; }
+  for (const [f, i] of shown) {
+    const d0 = DEF[f.items[0] && f.items[0].id], row = document.createElement("div"); row.className = "fcard"; row.dataset.i = i; row.title = "Drag onto the map";
+    row.innerHTML = `${d0 && d0.img ? `<img src="${d0.img}" draggable="false">` : "<span class=\"nopic\"></span>"}<div style="flex:1;min-width:0"><div class="t"></div><div class="s">${f.items.length} piece${f.items.length > 1 ? "s" : ""}</div>` +
+      `<div class="fb"><button type="button">Put in map</button><button type="button">Export</button><button type="button">Delete</button></div></div>`;
+    row.querySelector(".t").textContent = f.name;
+    const [bi, be, bd] = row.querySelectorAll("button");
+    bi.onclick = () => favInsert(f); be.onclick = () => favExport(f);
+    bd.onclick = () => { if (!confirm("Delete the favourite \"" + f.name + "\"?")) return; const n = favGet(); n.splice(i, 1); favPut(n); buildPalette(); };
+    box.appendChild(row);
+  }
+}
+function favExport(f) {
+  const a = document.createElement("a"), safe = f.name.replace(/[^\w\- ]+/g, "").trim() || "favourite";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ mapbuilder_favourite: 1, name: f.name, items: f.items }, null, 1)], { type: "application/json" }));
+  a.download = safe + ".favourite.json"; document.body.appendChild(a); a.click(); a.remove();
+}
+$("#bFav").onclick = () => {                                      // the toolbar star only ADDS a favourite; the Fav tab in the left pane lists them and drags them onto the map
+  if (!selected().length) { alert("Select some pieces on the map first (Shift + left click for several)."); return; }
+  const inp = $("#favNameIn"); inp.value = "Favourite " + (favGet().length + 1); $("#dFavName").showModal(); inp.focus(); inp.select();
+};
+$("#favNameCancel").onclick = () => $("#dFavName").close();
+$("#favNameForm").onsubmit = () => {                               // Save (or Enter): store the selection under that name; the form closes the dialog itself
+  const nm = $("#favNameIn").value.trim() || "Favourite " + (favGet().length + 1), f = favFromSelection(nm); if (!f) return;
+  const l = favGet().filter(x => x.name !== nm); l.push(f);
+  if (favPut(l)) { favRender(); flash("Saved to Fav: " + nm + " (" + f.items.length + " piece" + (f.items.length > 1 ? "s" : "") + ")"); }
+};
+$("#favSave").onclick = () => {
+  const name = $("#favName").value.trim() || "Favourite " + (favGet().length + 1), f = favFromSelection(name); if (!f) return;
+  const l = favGet().filter(x => x.name !== name); l.push(f); if (favPut(l)) { $("#favName").value = ""; favRender(); }
+};
+$("#favName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#favSave").click(); } });
+$("#favImport").onclick = () => $("#favFile").click();
+$("#favFile").onchange = async e => {
+  const fl = e.target.files[0]; e.target.value = ""; if (!fl) return;
+  try {
+    const j = JSON.parse(await fl.text()), arr = Array.isArray(j) ? j : [j], l = favGet(); let n = 0;
+    for (const f of arr) {
+      if (!f || !Array.isArray(f.items) || !f.items.length || f.items.length > 2000 || !f.items.every(i => i && typeof i.id === "string" && DEF[i.id] && isFinite(i.x) && isFinite(i.y) && Math.abs(i.x) <= 20000 && Math.abs(i.y) <= 20000)) continue;   // at least one piece, known ids, coordinates within a 20 m map
+      const items2 = f.items.map(i => ({ id: i.id, x: +i.x, y: +i.y, rot: ((+i.rot || 0) % 360 + 360) % 360 }));
+      const name = String(f.name || "Imported").slice(0, 60);
+      const k = l.findIndex(x => x.name === name); if (k >= 0) l.splice(k, 1); l.push({ name, items: items2 }); n++;
+    }
+    if (!n) throw 0; favPut(l); favRender();
+  } catch (x) { alert("That file is not a favourite layout from the Map Builder."); }
+};
+
+// ---------------------------------------------------------------- group / ungroup: toolbar buttons and the right-click menu
+$("#bGroup").onclick = groupSel; $("#bUngroup").onclick = ungroupSel;
+$("#bSelRot").onclick = () => rotSel(90); $("#bSelMir").onclick = mirrorSel; $("#bSelDup").onclick = dup; $("#bSelDel").onclick = del;
+let ctxEl = null;
+function closeCtx() { if (ctxEl) { ctxEl.remove(); ctxEl = null; } }
+cv.addEventListener("contextmenu", e => {
+  e.preventDefault(); closeCtx();
+  const [wx, wy] = toW(...pos(e)), h = hit(wx, wy);
+  if (h && !selected().includes(h)) { sel = h; group = h.gid ? grpOf(h) : []; if (group.length < 2) group = []; }
+  updateUI(); draw();
+  const m = document.createElement("div"); m.id = "ctx";
+  for (const [label, key, on, fn] of [["Group", "Ctrl+G", canGroup(), groupSel], ["Ungroup", "Ctrl+Shift+G", canUngroup(), ungroupSel]]) {
+    const b = document.createElement("button"); b.type = "button"; b.disabled = !on; b.innerHTML = `<span>${label}</span><kbd>${key}</kbd>`;
+    b.onclick = () => { closeCtx(); fn(); }; m.appendChild(b);
+  }
+  document.body.appendChild(m); ctxEl = m;
+  m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 4) + "px"; m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 4) + "px";
+});
+addEventListener("pointerdown", e => { if (ctxEl && !ctxEl.contains(e.target)) closeCtx(); }, true);
+addEventListener("wheel", closeCtx, { passive: true }); addEventListener("blur", closeCtx);
+
+// The tip sits just under the toolbar (which can wrap to two rows), where people look while they build.
+{ const mt = $("#mapTools"), tp = $("#tipBar"), place = () => { tp.style.top = (mt.offsetTop + mt.offsetHeight + 6) + "px"; };
+  if (window.ResizeObserver) new ResizeObserver(place).observe(mt); place(); }
+
+// Both side panes can be dragged wider or narrower; the widths are remembered in this browser (double-click an edge to reset).
+function paneGrip(pane, grip, key, def, minW, side) {          // side "l": the pane is on the left of its grip; "r": on the right
+  const lim = w => Math.max(minW, Math.min(w, Math.round(innerWidth * 0.45), 640));
+  const setW = (w, save) => { pane.style.transition = "none"; pane.style.width = lim(w) + "px"; if (save) { try { localStorage.setItem(key, String(lim(w))); } catch (e) {} } resize(); draw(); };
+  try { const v = +localStorage.getItem(key); if (v) pane.style.width = lim(v) + "px"; } catch (e) {}
+  grip.addEventListener("pointerdown", e => { if (pane.classList.contains("collapsed")) return; grip.setPointerCapture(e.pointerId); grip.classList.add("on"); e.preventDefault(); });
+  grip.addEventListener("pointermove", e => { if (grip.classList.contains("on")) setW(side === "l" ? e.clientX - pane.getBoundingClientRect().left : pane.getBoundingClientRect().right - e.clientX, false); });
+  const done = () => { if (!grip.classList.contains("on")) return; grip.classList.remove("on"); setW(pane.getBoundingClientRect().width, true); };
+  grip.addEventListener("pointerup", done); grip.addEventListener("pointercancel", done);
+  grip.addEventListener("dblclick", () => { if (!pane.classList.contains("collapsed")) setW(def, true); });
+}
+paneGrip($("#pal"), $("#palGrip"), "mb_pal_w", 310, 220, "l");
+paneGrip($("#insp"), $("#inspGrip"), "mb_insp_w", 340, 250, "r");

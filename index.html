@@ -21,18 +21,26 @@
 </header>
 <main>
   <aside id="pal">
-    <div class="tabs"><button data-t="plain" class="on">Plain</button><button data-t="tile">Roads</button><button data-t="object">Buildings</button><button data-t="prop">Props</button><button data-t="wall">Walls</button></div>
+    <div class="tabs"><button data-t="plain" class="on">Plain</button><button data-t="tile">Roads</button><button data-t="object">Buildings</button><button data-t="prop">Props</button><button data-t="wall">Walls</button><button data-t="fav" title="Favourites: saved sets of tiles">Fav</button></div>
     <div class="filters"><input id="q" placeholder="Search" spellcheck="false">
-      <label><input type="checkbox" id="fCore"> core only</label></div>
+      <label><input type="checkbox" id="fCore"> parking lot entry compatible only</label></div>
     <div id="palNote" class="mut" hidden>Interior props N/A for map builder</div>
+    <div id="wallNote" class="mut" hidden><b>Building a wall:</b> start with a pillar or a panel, then drag the next piece next to it: it jumps on and turns itself. A <b>green dot</b> means the joint fits. A <b>red X</b> means the wrong side: press <kbd>R</kbd> to turn it or <kbd>M</kbd> to swap it. A panel joins a pillar or a gate (gates have their own pillars built in), never another panel, so put a pillar between two panels. A Full panel = two Half panels + one pillar, so a rectangle closes when opposite sides use the same mix. Short cut: the <b>Fav</b> tab has a ready-made walled yard.</div>
     <div id="list"></div>
   </aside>
+  <div id="palGrip" title="Drag to make this panel wider or narrower (double-click to reset)"></div>
   <section id="stage"><canvas id="cv"></canvas>
-    <div id="mapTools"><button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">↷ Redo</button><span class="vsep"></span>
-      <button id="bFit" title="Fit the whole map in the window">Fit</button><button id="bRotL" title="Rotate the whole map 90° anticlockwise  ( [ )">⟲</button><button id="bRotR" title="Rotate the whole map 90° clockwise  ( ] )">⟳</button><span class="vsep"></span>
+    <div id="mapTools"><button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">↷ Redo</button><button id="bGroup" title="Group the selected pieces so they stay together (Ctrl+G)" disabled>Group</button><button id="bUngroup" title="Split the selected group back into separate pieces (Ctrl+Shift+G)" disabled>Ungroup</button><span class="vsep"></span>
+      <button id="bFav" title="Add the selected pieces to your favourites (they appear in the Fav tab, where you drag them onto the map)" disabled>★ Add to Fav</button><span class="vsep"></span>
+      
+      <span class="tbg"><span class="tbl">Whole map</span><button id="bFit" title="Fit the whole map in the window">Fit</button><button id="bRotL" title="Rotate the WHOLE MAP 90° anticlockwise  ( [ )">⟲ Map</button><button id="bRotR" title="Rotate the WHOLE MAP 90° clockwise  ( ] )">⟳ Map</button></span><span class="vsep"></span>
+      <span id="lockTog" title="Lock a layer so it cannot be clicked, dragged or selected (for example lock the road tiles while you place buildings and props)">🔒 Lock <label><input type="checkbox" id="lock_tile"> tiles</label><label><input type="checkbox" id="lock_building"> buildings</label><label><input type="checkbox" id="lock_wall"> walls</label><label><input type="checkbox" id="lock_prop"> props</label></span><span class="vsep"></span>
+      <label id="rideTog" title="Buildings, props and walls standing on a tile move, turn and copy with it. Untick to move tiles alone."><input type="checkbox" id="rideOn" checked> Move objects with their tile</label><span class="vsep"></span>
       <label id="joinTog" title="Draw a green line along every place where two tiles fit together (red and amber marks for problems always show)"><input type="checkbox" id="showJoins"> Show join lines</label><button id="bHelp" title="Show the mouse and keyboard help">?</button></div>
-    <div id="hint" hidden>Drag from the left · R rotate · Del delete · Ctrl+D duplicate · [ ] rotate the whole map · Space+drag or middle-drag to pan · wheel to zoom · Alt = no snap</div>
+    <div id="tipBar"><span id="tip">Tip: <kbd>Shift</kbd> + left click to select several</span><span class="tbg"><button id="bSelRot" title="Rotate the selected tile or object 90° (R; Shift+R the other way)" disabled>↻ Rotate <kbd>R</kbd></button><button id="bSelDup" title="Duplicate the selected tile or object (Ctrl+D)" disabled>⧉ Duplicate <kbd>Ctrl+D</kbd></button><button id="bSelDel" title="Delete the selected tile or object (Del)" disabled>🗑 Delete <kbd>Del</kbd></button><button id="bSelMir" title="Swap this tile for its mirror twin, in the same place (M)" hidden>⇋ Mirror <kbd>M</kbd></button></span></div>
+    <div id="hint" hidden>Drag from the left · R rotate (Shift+R the other way) · M mirror (swap for its left/right twin) · Del delete · Ctrl+D duplicate · Shift + left click (or Shift+drag) selects several · arrow keys nudge · Ctrl+Z undo · [ ] rotate the whole map · Space+drag or middle-drag to pan · wheel to zoom · Alt = no snap · Walls: panels snap to pillars and gates, green dot = joined, red X = press R or M</div>
     <div id="status"></div></section>
+  <div id="inspGrip" title="Drag to make this panel wider or narrower (double-click to reset)"></div>
   <aside id="insp"><div id="inspHead"><button id="inspToggle" title="Collapse or expand this panel" aria-expanded="true">›</button><span id="inspTitle">Map details</span></div>
   <div id="inspMain"><h3>Selected</h3><div id="inspBody" class="mut">Nothing selected</div>
     <h3>Map</h3><div id="sizeBox"></div><div id="stats" class="mut"></div>
@@ -42,6 +50,15 @@
       <div id="pBtns"><button id="pCopy" type="button">Copy</button><button id="pCsv" type="button">CSV</button><button id="pPrint" type="button">Print / PDF</button></div></div>
   </div></aside>
 </main>
+<dialog id="dFav"><h3>Favourite layouts</h3>
+  <p class="mut" style="font-size:12px;margin:0 0 6px">Select some pieces on the map (Shift+click or Shift+drag), then save them here. A favourite can be put into any map, or exported as a small file to share.</p>
+  <div id="favList"></div>
+  <div style="display:flex;gap:6px;margin-top:8px"><input id="favName" placeholder="Name for the selected pieces" spellcheck="false"><button id="favSave" class="primary" type="button">Save selection</button></div>
+  <form method="dialog"><button type="button" id="favImport">Import file…</button><button value="x">Close</button></form>
+  <input type="file" id="favFile" accept=".json,application/json" hidden></dialog>
+<dialog id="dFavName"><h3>Add to favourites</h3>
+  <form method="dialog" id="favNameForm"><input id="favNameIn" placeholder="Name for this favourite" spellcheck="false" autocomplete="off" style="width:100%;box-sizing:border-box">
+    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px"><button type="button" id="favNameCancel">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
 <dialog id="dOpen"><h3>Saved layouts</h3><div id="saved"></div><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="dRender"><h3>Render</h3>
   <label>Camera<select id="rCam"><option value="diamond">Diamond (az 315 / el 24)</option><option value="top">Top-down plan</option><option value="low">Low street-level</option><option value="hero">Hero 3/4 high</option></select></label>

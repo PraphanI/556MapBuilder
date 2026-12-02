@@ -3,19 +3,20 @@
 const GROUP_ORDER = ["Street", "Offset street", "Median", "Roundabout", "Plain ground", "One-lane", "Alley", "Transition", "Parking"];
 
 // OPENLOCK CLIPS (the MINIMUM to hold the map together): every tile has sockets on all four faces (the plain tiles carry the road tile's sockets): a 160 mm face has 3, at 25.4 / half / 25.4
-// from the far end; a shorter face has 2, at 25.4 from each end; the parking lot's entrance face has one more (54.6, or 105.4 on the mirrored lot).
+// from the far end; a shorter face has 2, at 25.4 from each end; each parking lot entry tile's mouth face has one more (54.6, or 105.4 on the mirrored lot).
 // One clip joins one socket in each of two tiles. Two tiles that meet get one clip per socket pair that sits on the same map point facing the other
 // (two full tiles: 3; two halves against a full tile share only 2 aligned sockets, not 3).
 // When tiles close a loop (an L filled into a rectangle) only some of the joints can be clipped, and which ones depends on the order the player builds in. So the number shown is the
 // minimum that holds everything together: the joints of a minimum spanning forest, each at its full clip count (a connected group of n tiles has n - 1 joints). More clips make it sturdier.
+const MOUTH_L = new Set(["parking", "parking_ext_entry", "parking_side_entry"]), MOUTH_R = new Set(["parkingR", "parking_ext_entryR", "parking_side_entryR"]);
 function clipCount() {
   const END = 25.4, pts = [];
   for (const it of items) {
     const d = DEF[it.id]; if (!d || d.kind !== "tile") continue;
     for (const [face, n, nx, ny] of [["Y0", d.w, 0, -1], ["Y1", d.w, 0, 1], ["X0", d.l, -1, 0], ["X1", d.l, 1, 0]]) {
       let pos = n >= 160 - 1e-9 ? [END, n / 2, n - END] : [END, n - END];
-      if (face === "Y0" && it.id === "parking") pos = [...pos, 54.6];
-      if (face === "Y0" && it.id === "parkingR") pos = [...pos, 105.4];
+      if (face === "Y0" && MOUTH_L.has(it.id)) pos = [...pos, 54.6];        // entry tiles carry a 4th socket on the mouth edge (read from the models, 2026-12-01)
+      if (face === "Y0" && MOUTH_R.has(it.id)) pos = [...pos, 105.4];
       for (const q of pos) {
         const [lx, ly] = ny ? [-d.w / 2 + q, ny * d.l / 2] : [nx * d.w / 2, -d.l / 2 + q];
         const [wx, wy] = rot2(lx, ly, it.rot), [ox, oy] = rot2(nx, ny, it.rot);

@@ -62,6 +62,45 @@ function sceneItems() {
   tiles.sort((a, b) => (a.x * dx + a.y * dy) - (b.x * dx + b.y * dy));
   return [...tiles, ...orderBuildings(items.filter(i => DEF[i.id].kind === "object"))];
 }
+// A post (pillar) is thicker than the wall panels that join it, so its two long faces stand proud of them. A flat picture cannot interleave
+// two pieces: in far-to-near order the nearer panel's picture covers the post's proud face next to it, and the post looks sunk behind the panel.
+// So once the last touching panel is drawn, the post is drawn again, clipped to its own free faces that point at the camera (the faces where no panel is joined).
+const isPanel = it => /_(Full|Half|Breached|BreachedEnd)(_[A-E])?$/.test(it.id);
+function postRedraws(order) {
+  const box = it => { const d = DEF[it.id], q = rotIdx(it) % 2 ? [d.l, d.w] : [d.w, d.l]; return [it.x - q[0] / 2 - 1, it.y - q[1] / 2 - 1, it.x + q[0] / 2 + 1, it.y + q[1] / 2 + 1]; };
+  const touch = (a, b) => { const p = box(a), q = box(b); return p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3]; };
+  const after = new Map();
+  order.forEach((post, at) => {
+    const d = DEF[post.id]; if (!d.wall || isPanel(post) || !d.f || /_(Vehicle|Pedestrian)$/.test(post.id)) return;
+    let last = -1; order.forEach((o, k) => { if (o !== post && DEF[o.id].wall && isPanel(o) && touch(post, o)) last = k; });
+    if (last > at) { const k = order[last]; after.set(k, [...(after.get(k) || []), post]); }
+  });
+  return after;
+}
+// Each sprite carries a soft ground shadow (black, part transparent) baked next to the piece. For wall pieces the shadow is split from the body so ALL wall shadows
+// can be laid on the ground first and the wall bodies drawn over them: a post's shadow then never lands on top of a neighbouring panel's face.
+const SPLIT = new Map();
+function splitSprite(im) {
+  let r = SPLIT.get(im); if (r) return r;
+  const w = im.naturalWidth, h = im.naturalHeight, mk = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+  const sh = mk(), bd = mk(), cs = sh.getContext("2d"), cb = bd.getContext("2d");
+  cb.drawImage(im, 0, 0); const d = cb.getImageData(0, 0, w, h), D = d.data, S = cs.createImageData(w, h);
+  for (let i = 0; i < D.length; i += 4) if (D[i + 3] < 250 && D[i] + D[i + 1] + D[i + 2] < 150) { S.data[i + 3] = D[i + 3]; D[i + 3] = 0; }      // dark, part transparent = shadow
+  cs.putImageData(S, 0, 0); cb.putImageData(d, 0, 0);
+  SPLIT.set(im, r = { sh, bd }); return r;
+}
+// the screen outline of one free face of a post (local side "+Y" etc.), a little oversized so the cap's overhang is caught
+function faceQuad(it, side, m = 0.6) {
+  const d = DEF[it.id], V = (315 + 90 * VW.v) * Math.PI / 180, dx = Math.cos(V), dy = Math.sin(V);
+  const sx = side[1] === "X" ? (side[0] === "+" ? 1 : -1) : 0, sy = side[1] === "Y" ? (side[0] === "+" ? 1 : -1) : 0;
+  const [nx, ny] = rot2(sx, sy, it.rot);
+  if (nx * dx + ny * dy <= 0.01) return null;                                  // faces away from the camera
+  const hw = d.w / 2 + m, hl = d.l / 2 + m, z0 = (d.zbase || 8) - 0.5, z1 = (d.zbase || 8) + (d.h || 46) + 1.5;
+  const lc = sx ? [[sx * hw, -hl], [sx * hw, hl]] : [[-hw, sy * hl], [hw, sy * hl]];
+  const pts = [];
+  for (const z of [z0, z1]) for (const [lx, ly] of (z === z0 ? lc : lc.slice().reverse())) { const [wx, wy] = rot2(lx, ly, it.rot); pts.push(proj(it.x + wx, it.y + wy, z)); }
+  return pts;
+}
 
 // draw the whole scene into ctx (W x H css px); s = pixels per mm; (ox, oy) = screen position of world origin
 function paintView(c, W, H, s, ox, oy, order) {
@@ -70,12 +109,36 @@ function paintView(c, W, H, s, ox, oy, order) {
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.imageSmoothingQuality = "high";
   let missing = 0;
+  const redraw = postRedraws(order);
+  const drawPostFaces = post => {
+    const d = DEF[post.id], spr = VW.spr.items[post.id], e = spr && spr[spriteK(post)], im = e && VW.imgs[e[0]];
+    if (!(im && im.complete && im.naturalWidth)) return;
+    const [mx, my] = proj(post.x, post.y, 0), X = ox + mx * s, Y = oy + my * s, f = s / (e[5] || VW.spr.ppm);
+    for (const side of ["+X", "-X", "+Y", "-Y"]) {
+      if (d.f.includes(side)) continue;                                        // a joined face is covered by its panel
+      const q = faceQuad(post, side); if (!q) continue;
+      c.save(); c.beginPath(); q.forEach(([a, b], k) => k ? c.lineTo(ox + a * s, oy + b * s) : c.moveTo(ox + a * s, oy + b * s)); c.closePath(); c.clip();
+      c.drawImage(splitSprite(im).bd, X - e[3] * f, Y - e[4] * f, e[1] * f, e[2] * f); c.restore();
+    }
+  };
+  let shadowsDone = false;
+  const wallShadows = () => {                                                  // every wall piece's ground shadow, under all the bodies
+    for (const w of order) {
+      if (!DEF[w.id].wall) continue;
+      const sp = VW.spr.items[w.id], we = sp && sp[spriteK(w)], wim = we && VW.imgs[we[0]];
+      if (!(wim && wim.complete && wim.naturalWidth)) continue;
+      const [wx, wy] = proj(w.x, w.y, 0), wf = s / (we[5] || VW.spr.ppm);
+      c.drawImage(splitSprite(wim).sh, ox + wx * s - we[3] * wf, oy + wy * s - we[4] * wf, we[1] * wf, we[2] * wf);
+    }
+  };
   for (const it of order) {
     const d = DEF[it.id], spr = VW.spr.items[it.id], e = spr && spr[spriteK(it)], im = e && VW.imgs[e[0]];
     const [mx, my] = proj(it.x, it.y, 0), X = ox + mx * s, Y = oy + my * s;
+    if (!shadowsDone && d.kind !== "tile") { wallShadows(); shadowsDone = true; }
     if (im && im.complete && im.naturalWidth) {
       const f = s / (e[5] || VW.spr.ppm);
-      c.drawImage(im, X - e[3] * f, Y - e[4] * f, e[1] * f, e[2] * f);
+      c.drawImage(d.wall ? splitSprite(im).bd : im, X - e[3] * f, Y - e[4] * f, e[1] * f, e[2] * f);
+      for (const post of redraw.get(it) || []) drawPostFaces(post);
     } else {
       missing++;
       c.save();
