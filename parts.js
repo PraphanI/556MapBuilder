@@ -14,6 +14,7 @@ function clipCount() {
   for (const it of items) {
     const d = DEF[it.id]; if (!d || d.kind !== "tile") continue;
     for (const [face, n, nx, ny] of [["Y0", d.w, 0, -1], ["Y1", d.w, 0, 1], ["X0", d.l, -1, 0], ["X1", d.l, 1, 0]]) {
+      if (d.sockets && !d.sockets.includes(face)) continue;                  // edge strips: only the faces that really carry sockets
       let pos = n >= 160 - 1e-9 ? [END, n / 2, n - END] : [END, n - END];
       if (face === "Y0" && MOUTH_L.has(it.id)) pos = [...pos, 54.6];        // entry tiles carry a 4th socket on the mouth edge (read from the models, 2026-12-01)
       if (face === "Y0" && MOUTH_R.has(it.id)) pos = [...pos, 105.4];
@@ -42,6 +43,10 @@ function clipCount() {
   return n;
 }
 
+const SURFACE_NOTE = "Road tiles come in three surfaces: Smooth, TexturedFDM or DetailResin. Choose one when you print (the pictures here show Smooth).";
+
+const CORNER_NOTE = "Plain corners have no clip sockets: they sit loose.";
+
 function partsData() {
   const by = {};
   for (const it of items) { const d = DEF[it.id]; (by[it.id] = by[it.id] || { d, n: 0 }).n++; }
@@ -58,19 +63,21 @@ function partsData() {
   const goals = {};
   rows.filter(r => r.d.set === "stretch").forEach(r => { const g = r.d.goal || "stretch goal"; goals[g] = (goals[g] || 0) + r.n; });
   const clips = clipCount();
-  return { clips, rows, size, tiles: tot("Road tile"), tileTypes: typ("Road tile"), builds: tot("Building"), buildTypes: typ("Building"), walls: tot("Wall piece"), wallTypes: typ("Wall piece"), props: tot("Prop"), propTypes: typ("Prop"), goals };
+  return { clips, loose: rows.some(r => r.d.sockets && !r.d.sockets.length), rows, size, tiles: tot("Road tile"), tileTypes: typ("Road tile"), builds: tot("Building"), buildTypes: typ("Building"), walls: tot("Wall piece"), wallTypes: typ("Wall piece"), props: tot("Prop"), propTypes: typ("Prop"), goals };
 }
 
 function partsText(P, name) {
   const L = [`${name} - parts to print`, `Map size ${P.size[0]} x ${P.size[1]} mm (${SCALES[scaleId].name} scale)`, ""];
   P.rows.forEach(r => L.push(`${r.n} x ${r.name}   [${r.kind}, ${r.size} mm, ${r.set}]`));
   L.push("", `Road tiles: ${P.tiles} (${P.tileTypes} types) | Buildings: ${P.builds} (${P.buildTypes} types) | Wall pieces: ${P.walls} (${P.wallTypes} types) | Props: ${P.props} (${P.propTypes} types)`, `Minimum OpenLOCK clips to hold the tiles together: ${P.clips} (each joint at its full clip count, loops left out; more clips make it sturdier; clips are not included in the pack)`);
+  if (P.loose) L.push(CORNER_NOTE);
+  if (P.tiles) L.push("", SURFACE_NOTE);
   return L.join("\n");
 }
 
 function partsCsv(P) {
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-  return ["Qty,Type,Name,Model,Size mm,Set"].concat(P.rows.map(r => [r.n, r.kind, r.name, r.model, r.size, r.set].map(q).join(",")), [[P.clips, "Connector", "OpenLOCK clip (minimum to hold the tiles together; not included in the pack)", "", "", ""].map(q).join(",")]).join("\r\n");
+  return ["Qty,Type,Name,Model,Size mm,Set"].concat(P.rows.map(r => [r.n, r.kind, r.name, r.model, r.size, r.set].map(q).join(",")), [[P.clips, "Connector", "OpenLOCK clip (minimum to hold the tiles together; not included in the pack)", "", "", ""].map(q).join(",")], P.tiles ? [["", "Note", SURFACE_NOTE, "", "", ""].map(q).join(",")] : [], P.loose ? [["", "Note", CORNER_NOTE, "", "", ""].map(q).join(",")] : []).join("\r\n");
 }
 
 // the live list in the right-hand pane: rebuilt whenever the map changes; collapsible, open by default
@@ -83,7 +90,7 @@ function renderParts() {
     return head + `<tr><td class="q">${r.n}×</td><td><img src="${r.img || ""}" alt=""></td><td class="nm">${r.name}<small>${r.size} mm${r.d.set === "core" ? "" : " · " + r.set}</small></td></tr>`;
   }).join("");
   box.className = "";
-  box.innerHTML = `<div class="sum"><b>${P.tiles}</b> tiles (${P.tileTypes} types) · <b>${P.builds}</b> buildings · <b>${P.walls}</b> wall pieces · <b>${P.props}</b> props<br><span class="mut">Map ${P.size[0]} × ${P.size[1]} mm</span><br><b>${P.clips}</b> OpenLOCK clips minimum</div><table>${rows}</table>`;
+  box.innerHTML = `<div class="sum"><b>${P.tiles}</b> tiles (${P.tileTypes} types) · <b>${P.builds}</b> buildings · <b>${P.walls}</b> wall pieces · <b>${P.props}</b> props<br><span class="mut">Map ${P.size[0]} × ${P.size[1]} mm</span><br><b>${P.clips}</b> OpenLOCK clips minimum${P.loose ? `<br><span class="mut">${CORNER_NOTE}</span>` : ""}${P.tiles ? `<br><span class="mut">${SURFACE_NOTE}</span>` : ""}</div><table>${rows}</table>`;
 }
 const _updateUI = updateUI;
 updateUI = function () { _updateUI(); renderParts(); };
@@ -106,6 +113,6 @@ $("#pPrint").onclick = () => {                               // a clean page of 
   const rows = P.rows.map(r => { const h = r.kind !== last ? `<tr><th colspan="5">${r.kind}s</th></tr>` : ""; last = r.kind;
     return h + `<tr><td class="q">${r.n}×</td><td><img src="${r.img ? location.origin + "/" + r.img : ""}"></td><td><b>${r.name}</b><br><small>${r.model}</small></td><td>${r.size} mm</td><td>${r.set}</td></tr>`; }).join("");
   w.document.write(`<!doctype html><title>${nm} - parts</title><style>body{font:13px system-ui;margin:24px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:5px 8px;text-align:left;vertical-align:middle}th{background:#eee}img{width:52px;height:52px;object-fit:contain}.q{font-size:18px;font-weight:700;width:48px}small{color:#666}@media print{th{-webkit-print-color-adjust:exact}}</style>
-    <h2>${nm} — parts to print</h2><p>${P.tiles} road tiles (${P.tileTypes} types) · ${P.builds} buildings (${P.buildTypes} types) · ${P.props} props (${P.propTypes} types)<br>Assembled map ${P.size[0]} × ${P.size[1]} mm at ${SCALES[scaleId].name} scale</p><table>${rows}</table>`);
+    <h2>${nm} — parts to print</h2><p>${P.tiles} road tiles (${P.tileTypes} types) · ${P.builds} buildings (${P.buildTypes} types) · ${P.props} props (${P.propTypes} types)<br>Assembled map ${P.size[0]} × ${P.size[1]} mm at ${SCALES[scaleId].name} scale</p>${P.loose ? `<p>${CORNER_NOTE}</p>` : ""}${P.tiles ? `<p><b>${SURFACE_NOTE}</b></p>` : ""}<table>${rows}</table>`);
   w.document.close(); w.onload = () => w.print(); setTimeout(() => { try { w.print(); } catch (e) {} }, 700);
 };

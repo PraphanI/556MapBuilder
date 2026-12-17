@@ -6784,6 +6784,1364 @@
 ]
 ]
 }
+},
+{
+"id": "ext_extender_plain160_19",
+"kind": "tile",
+"sku": "Extender_Plain160_19",
+"label": "Plain strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 19.2,
+"plan": null,
+"img": "img/tiles/rendered/ext_extender_plain160_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+160
+]
+],
+"Y1": [
+[
+"plain",
+160
+]
+],
+"X0": [
+[
+"plain",
+19.2
+]
+],
+"X1": [
+[
+"plain",
+19.2
+]
+]
+},
+"plain": true,
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_plain80_19",
+"kind": "tile",
+"sku": "Extender_Plain80_19",
+"label": "Plain strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 19.2,
+"plan": null,
+"img": "img/tiles/rendered/ext_extender_plain80_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+80
+]
+],
+"Y1": [
+[
+"plain",
+80
+]
+],
+"X0": [
+[
+"plain",
+19.2
+]
+],
+"X1": [
+[
+"plain",
+19.2
+]
+]
+},
+"plain": true,
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_footpath160_19",
+"kind": "tile",
+"sku": "Extender_Footpath160_19",
+"label": "Footpath strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_footpath160_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_footpath160_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+160
+]
+],
+"Y1": [
+[
+"path",
+160
+]
+],
+"X0": [
+[
+"path",
+19.2
+]
+],
+"X1": [
+[
+"path",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_footpath80_19",
+"kind": "tile",
+"sku": "Extender_Footpath80_19",
+"label": "Footpath strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_footpath80_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_footpath80_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+80
+]
+],
+"Y1": [
+[
+"path",
+80
+]
+],
+"X0": [
+[
+"path",
+19.2
+]
+],
+"X1": [
+[
+"path",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_twolane_19",
+"kind": "tile",
+"sku": "Extender_TwoLane_19",
+"label": "Two-lane strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_twolane_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_twolane_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+27.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+100.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+27.0
+]
+],
+"Y1": [
+[
+"path",
+27.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+100.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+27.0
+]
+],
+"X0": [
+[
+"path",
+19.2
+]
+],
+"X1": [
+[
+"path",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_offsettwolane_19",
+"kind": "tile",
+"sku": "Extender_OffsetTwoLane_19",
+"label": "Offset two-lane strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_offsettwolane_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_offsettwolane_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+99.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+55.0
+]
+],
+"Y1": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+99.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+55.0
+]
+],
+"X0": [
+[
+"kerb",
+19.2
+]
+],
+"X1": [
+[
+"path",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_offsettwolane_19_mirrored",
+"kind": "tile",
+"sku": "Extender_OffsetTwoLane_19_Mirrored",
+"label": "Offset two-lane strip, 19.2 mm deep, mirrored",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_offsettwolane_19_mirrored_plan.png",
+"img": "img/tiles/rendered/ext_extender_offsettwolane_19_mirrored.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+55.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+99.0
+],
+[
+"kerb",
+3.0
+]
+],
+"Y1": [
+[
+"path",
+55.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+99.0
+],
+[
+"kerb",
+3.0
+]
+],
+"X0": [
+[
+"path",
+19.2
+]
+],
+"X1": [
+[
+"kerb",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_onelane_19",
+"kind": "tile",
+"sku": "Extender_OneLane_19",
+"label": "One-lane strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_onelane_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_onelane_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+15.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+15.0
+]
+],
+"Y1": [
+[
+"path",
+15.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+15.0
+]
+],
+"X0": [
+[
+"path",
+19.2
+]
+],
+"X1": [
+[
+"path",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_offsetonelane_19",
+"kind": "tile",
+"sku": "Extender_OffsetOneLane_19",
+"label": "Offset one-lane strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_offsetonelane_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_offsetonelane_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+30.0
+]
+],
+"Y1": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+30.0
+]
+],
+"X0": [
+[
+"kerb",
+19.2
+]
+],
+"X1": [
+[
+"path",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_offsetonelane_19_mirrored",
+"kind": "tile",
+"sku": "Extender_OffsetOneLane_19_Mirrored",
+"label": "Offset one-lane strip, 19.2 mm deep, mirrored",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_offsetonelane_19_mirrored_plan.png",
+"img": "img/tiles/rendered/ext_extender_offsetonelane_19_mirrored.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+30.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+]
+],
+"Y1": [
+[
+"path",
+30.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+]
+],
+"X0": [
+[
+"path",
+19.2
+]
+],
+"X1": [
+[
+"kerb",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_alley_19",
+"kind": "tile",
+"sku": "Extender_Alley_19",
+"label": "Alley strip, 19.2 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 19.2,
+"plan": "img/tiles/ext_extender_alley_19_plan.png",
+"img": "img/tiles/rendered/ext_extender_alley_19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"Y1": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"X0": [
+[
+"plain",
+19.2
+]
+],
+"X1": [
+[
+"plain",
+19.2
+]
+]
+},
+"sockets": [
+"Y0"
+]
+},
+{
+"id": "ext_extender_plain160_50",
+"kind": "tile",
+"sku": "Extender_Plain160_50",
+"label": "Plain strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 49.6,
+"plan": null,
+"img": "img/tiles/rendered/ext_extender_plain160_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+160
+]
+],
+"Y1": [
+[
+"plain",
+160
+]
+],
+"X0": [
+[
+"plain",
+49.6
+]
+],
+"X1": [
+[
+"plain",
+49.6
+]
+]
+},
+"plain": true,
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_plain80_50",
+"kind": "tile",
+"sku": "Extender_Plain80_50",
+"label": "Plain strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 49.6,
+"plan": null,
+"img": "img/tiles/rendered/ext_extender_plain80_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+80
+]
+],
+"Y1": [
+[
+"plain",
+80
+]
+],
+"X0": [
+[
+"plain",
+49.6
+]
+],
+"X1": [
+[
+"plain",
+49.6
+]
+]
+},
+"plain": true,
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_footpath160_50",
+"kind": "tile",
+"sku": "Extender_Footpath160_50",
+"label": "Footpath strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_footpath160_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_footpath160_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+160
+]
+],
+"Y1": [
+[
+"path",
+160
+]
+],
+"X0": [
+[
+"path",
+49.6
+]
+],
+"X1": [
+[
+"path",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_footpath80_50",
+"kind": "tile",
+"sku": "Extender_Footpath80_50",
+"label": "Footpath strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_footpath80_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_footpath80_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+80
+]
+],
+"Y1": [
+[
+"path",
+80
+]
+],
+"X0": [
+[
+"path",
+49.6
+]
+],
+"X1": [
+[
+"path",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_twolane_50",
+"kind": "tile",
+"sku": "Extender_TwoLane_50",
+"label": "Two-lane strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_twolane_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_twolane_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+27.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+100.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+27.0
+]
+],
+"Y1": [
+[
+"path",
+27.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+100.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+27.0
+]
+],
+"X0": [
+[
+"path",
+49.6
+]
+],
+"X1": [
+[
+"path",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_offsettwolane_50",
+"kind": "tile",
+"sku": "Extender_OffsetTwoLane_50",
+"label": "Offset two-lane strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_offsettwolane_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_offsettwolane_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+99.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+55.0
+]
+],
+"Y1": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+99.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+55.0
+]
+],
+"X0": [
+[
+"kerb",
+49.6
+]
+],
+"X1": [
+[
+"path",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_onelane_50",
+"kind": "tile",
+"sku": "Extender_OneLane_50",
+"label": "One-lane strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_onelane_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_onelane_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"path",
+15.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+15.0
+]
+],
+"Y1": [
+[
+"path",
+15.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+15.0
+]
+],
+"X0": [
+[
+"path",
+49.6
+]
+],
+"X1": [
+[
+"path",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_offsetonelane_50",
+"kind": "tile",
+"sku": "Extender_OffsetOneLane_50",
+"label": "Offset one-lane strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_offsetonelane_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_offsetonelane_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+30.0
+]
+],
+"Y1": [
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+30.0
+]
+],
+"X0": [
+[
+"kerb",
+49.6
+]
+],
+"X1": [
+[
+"path",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extender_alley_50",
+"kind": "tile",
+"sku": "Extender_Alley_50",
+"label": "Alley strip, 49.6 mm deep",
+"group": "Edge extension",
+"ext": "road",
+"set": "core",
+"goal": "",
+"w": 80,
+"l": 49.6,
+"plan": "img/tiles/ext_extender_alley_50_plan.png",
+"img": "img/tiles/rendered/ext_extender_alley_50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"Y1": [
+[
+"plain",
+5.0
+],
+[
+"path",
+20.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+20.0
+],
+[
+"plain",
+5.0
+]
+],
+"X0": [
+[
+"plain",
+49.6
+]
+],
+"X1": [
+[
+"plain",
+49.6
+]
+]
+},
+"sockets": [
+"Y0",
+"Y1"
+]
+},
+{
+"id": "ext_extendercorner_19x19",
+"kind": "tile",
+"sku": "ExtenderCorner_19x19",
+"label": "Plain corner",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 19.2,
+"l": 19.2,
+"plan": null,
+"img": "img/tiles/rendered/ext_extendercorner_19x19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+19.2
+]
+],
+"Y1": [
+[
+"plain",
+19.2
+]
+],
+"X0": [
+[
+"plain",
+19.2
+]
+],
+"X1": [
+[
+"plain",
+19.2
+]
+]
+},
+"plain": true,
+"sockets": []
+},
+{
+"id": "ext_extendercorner_50x19",
+"kind": "tile",
+"sku": "ExtenderCorner_50x19",
+"label": "Plain corner",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 49.6,
+"l": 19.2,
+"plan": null,
+"img": "img/tiles/rendered/ext_extendercorner_50x19.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+49.6
+]
+],
+"Y1": [
+[
+"plain",
+49.6
+]
+],
+"X0": [
+[
+"plain",
+19.2
+]
+],
+"X1": [
+[
+"plain",
+19.2
+]
+]
+},
+"plain": true,
+"sockets": []
+},
+{
+"id": "ext_extendercorner_50x50",
+"kind": "tile",
+"sku": "ExtenderCorner_50x50",
+"label": "Plain corner",
+"group": "Edge extension",
+"ext": "plain",
+"set": "core",
+"goal": "",
+"w": 49.6,
+"l": 49.6,
+"plan": null,
+"img": "img/tiles/rendered/ext_extendercorner_50x50.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+49.6
+]
+],
+"Y1": [
+[
+"plain",
+49.6
+]
+],
+"X0": [
+[
+"plain",
+49.6
+]
+],
+"X1": [
+[
+"plain",
+49.6
+]
+]
+},
+"plain": true,
+"sockets": []
 }
 ],
 "objects": [
@@ -6800,7 +8158,7 @@
 "l": 175,
 "h": 144,
 "img": "img/cards/001.jpg",
-"scene": "KS_ResBlockC_hero_sq.blend",
+"scene": "KS_ResidentialBlockA_hero_sq.blend",
 "subject": "ResBlockC",
 "hide_collections": [
 "Rig",
