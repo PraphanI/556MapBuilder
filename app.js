@@ -80,7 +80,7 @@ function buildPalette() {
   $("#fCore").closest("label").hidden = palTab !== "tile";           // the parking lot filter only applies to the Roads tab
   if (palTab === "fav") return favTab();
   const q = $("#q").value.toLowerCase(), core = $("#fCore").checked && palTab === "tile", pf = palTab === "tile" ? parkFit() : new Set();
-  const defs = (palTab === "plain" ? LIB.tiles.filter(d => d.group === "Plain ground" || d.ext === "plain") : palTab === "tile" ? LIB.tiles.filter(d => d.group !== "Plain ground" && d.ext !== "plain") : palTab === "prop" ? LIB.objects.filter(d => d.prop) : palTab === "wall" ? LIB.objects.filter(d => d.wall) : LIB.objects.filter(d => !d.prop && !d.wall)).filter(d =>
+  const defs = (palTab === "plain" ? LIB.tiles.filter(d => d.group === "Plain ground" || d.ext === "plain" && d.sc === scaleId) : palTab === "tile" ? LIB.tiles.filter(d => d.group !== "Plain ground" && d.ext !== "plain" && (!d.ext || d.sc === scaleId)) : palTab === "prop" ? LIB.objects.filter(d => d.prop) : palTab === "wall" ? LIB.objects.filter(d => d.wall) : LIB.objects.filter(d => !d.prop && !d.wall)).filter(d =>
     (!q || (d.label + " " + d.sku + " " + (d.num || "")).toLowerCase().includes(q)) && (!core || d.group === "Parking" || pf.has(d.id)));
   const groups = {};
   defs.forEach(d => (groups[d.group] = groups[d.group] || []).push(d));
@@ -99,7 +99,7 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
 $("#q").oninput = $("#fCore").onchange = buildPalette;
 $("#list").addEventListener("pointerdown", e => {
   const fc = e.target.closest(".fcard");                          // a favourite: drag the whole saved set onto the map
-  if (fc) { if (e.target.closest("button")) return; const f = fc.dataset.b !== undefined ? BFAV[+fc.dataset.b] : favGet()[+fc.dataset.i], ok = f && f.items.filter(i => DEF[i.id]); if (ok && ok.length) { drag = { fav: ok }; e.preventDefault(); } return; }
+  if (fc) { if (e.target.closest("button")) return; const f = fc.dataset.b !== undefined ? BFAV[+fc.dataset.b] : favGet()[+fc.dataset.i], ok = f && f.items.filter(fitsScale); if (ok && ok.length) { drag = { fav: ok }; e.preventDefault(); } return; }
   const c = e.target.closest(".card"); if (!c) return;
   drag = { def: DEF[c.dataset.id], fromPal: true }; e.preventDefault();
 });
@@ -490,7 +490,8 @@ function fit(W, H, v) {
 }
 
 // ---------------------------------------------------------------- state
-function snapshot() { return JSON.stringify(items.map(({ uid, id, x, y, rot, gid }) => ({ uid, id, x, y, rot, gid }))); }
+// a snapshot carries the print scale too: a scale change drops that scale's edge strips, so Undo has to bring back both
+function snapshot() { return JSON.stringify({ sc: scaleId, items: items.map(({ uid, id, x, y, rot, gid }) => ({ uid, id, x, y, rot, gid })) }); }
 function commit() {
   undoS.push(lastSnap); redoS = []; lastSnap = snapshot(); changed();
 }
@@ -500,7 +501,7 @@ function changed() {
   try { localStorage.setItem("mb_draft", JSON.stringify({ ...serialise(), filePath, dirty })); } catch (e) {}
   fileLabel();
 }
-function restore(s) { items = JSON.parse(s); sel = null; lastSnap = s; changed(); }
+function restore(s) { const o = JSON.parse(s); items = Array.isArray(o) ? o : o.items; if (o.sc && o.sc !== scaleId) setScale(o.sc, true); sel = null; group = []; lastSnap = s; changed(); }
 $("#bUndo").onclick = () => { if (undoS.length) { redoS.push(lastSnap); restore(undoS.pop()); } };
 $("#bRedo").onclick = () => { if (redoS.length) { undoS.push(lastSnap); restore(redoS.pop()); } };
 $("#bFit").onclick = () => fit();
@@ -519,7 +520,7 @@ function rotateMap(dir) {
 }
 $("#bRotL").onclick = () => rotateMap(1);
 $("#bRotR").onclick = () => rotateMap(-1);
-$("#bNew").onclick = () => { if (!dirty || !items.length || confirm("Discard the unsaved changes and start a new map?")) { ["tile", "building", "wall", "prop"].forEach(k => $("#lock_" + k).checked = false); lockChanged(); items = []; sel = null; undoS = []; redoS = []; lastSnap = "[]"; filePath = null; renderCfg = {}; $("#name").value = "Untitled layout"; $("#notes").value = ""; changed(); dirty = false; fileLabel(); fit(); } };
+$("#bNew").onclick = () => { if (!dirty || !items.length || confirm("Discard the unsaved changes and start a new map?")) { ["tile", "building", "wall", "prop"].forEach(k => $("#lock_" + k).checked = false); lockChanged(); items = []; sel = null; undoS = []; redoS = []; lastSnap = snapshot(); $("#edgeMsg").hidden = true; filePath = null; renderCfg = {}; $("#name").value = "Untitled layout"; $("#notes").value = ""; changed(); dirty = false; fileLabel(); fit(); } };
 
 function serialise() {
   return { name: $("#name").value, notes: $("#notes").value, unit: "mm at 1:56, y up, x,y = footprint centre, rot = degrees CCW", view,
@@ -531,8 +532,8 @@ function load(o, path) {
   items = (o.items || []).map(i => ({ ...i, id: LG[i.id] || i.id })).filter(i => DEF[i.id]).map(i => ({ uid: i.uid || uidN++, id: i.id, x: i.x, y: i.y, rot: i.rot, ...(i.gid ? { gid: i.gid } : {}) }));
   gidN = Math.max(gidN, ...items.map(i => (i.gid || 0) + 1)); tidyGroups();
   const lost = (o.items || []).length - items.length;
-  uidN = Math.max(uidN, ...items.map(i => i.uid + 1), 1); sel = null; undoS = []; redoS = []; lastSnap = snapshot();
-  filePath = path || null; renderCfg = o.render || {}; setScale(o.scale || "28", true);
+  uidN = Math.max(uidN, ...items.map(i => i.uid + 1), 1); sel = null; undoS = []; redoS = [];
+  filePath = path || null; renderCfg = o.render || {}; setScale(o.scale || "28", true); lastSnap = snapshot(); $("#edgeMsg").hidden = true;
   $("#name").value = o.name || "Untitled layout"; $("#notes").value = o.notes || ""; changed(); dirty = false; fileLabel(); updateUI(); fit();
   if (lost) flash(lost + " item(s) skipped: no longer in the library");
 }
@@ -939,22 +940,27 @@ cv.addEventListener("wheel", e => {
   view.z = Math.min(6, Math.max(.2, view.z * f)); view.ox = sx - wx * view.z; view.oy = sy + wy * view.z; draw();
 }, { passive: false });
 cv.addEventListener("dblclick", e => { const [wx, wy] = toW(...pos(e)), h = hit(wx, wy); if (h) { sel = h; rotSel(90); } });
-// ---------------------------------------------------------------- FILL EDGES: add the edge extension strips that bring the road tiles to a classic table size (28 mm only).
-// A side of 560 / 1200 / 1760 mm of tiles takes strips to 24" / 48" / 72"; a smaller map gets plain ground up to the next of these first.
-// [tile side, strip depth low side, strip depth high side, inches]
-const EDGE_BANDS = [[560, 0, 49.6, 24], [1200, 0, 19.2, 48], [1760, 19.2, 49.6, 72]];
+// ---------------------------------------------------------------- FILL EDGES: add the edge extension strips that bring the road tiles to a classic table size.
+// Each scale has its own strips and recipe: a side of so much tiling takes strips to 24" / 48" / 72"; a smaller map gets plain ground up to the next of these first.
+// [tile side, strip depths on the low side (inner first), on the high side, inches], all in layout (28 mm) units; 32 and 15 mm depths are real / k.
+const E32a = 20.5714, E32b = 41.1429, E15 = 43.7333;
+const EDGE_BANDS = {
+  "28": [[560, [], [49.6], 24], [1200, [], [19.2], 48], [1760, [19.2], [49.6], 72]],
+  "32": [[560, [], [E32a], 24], [1120, [], [E32b], 48], [1680, [E32a], [E32b], 72]],
+  "15": [[1040, [], [E15], 24], [2080, [E15], [E15], 48], [3120, [E15], [E15, E15], 72]],
+};
 function fillEdges() {
   const say = t => { const m = $("#edgeMsg"); m.textContent = t; m.hidden = false; clearTimeout(m.t); m.t = setTimeout(() => { m.hidden = true; }, 15000); };
-  if (scaleId !== "28") return say("Fill edges works at 28 mm only (the strip sizes are the 28 mm ones).");
+  const BANDS = EDGE_BANDS[scaleId], real = v => Math.round(v * SK());
   if ($("#lock_tile").checked) return say("Tiles are locked. Untick the tiles lock, then fill.");
   // strips already on the map: leave a complete table alone, otherwise take them off and fill again (one Undo brings them back)
-  const kept = items.slice(), all0 = items.filter(i => DEF[i.id].kind === "tile"), old = all0.filter(i => DEF[i.id].ext).length;
+  const kept = items.slice(), all0 = items.filter(i => DEF[i.id].kind === "tile"), old = all0.filter(i => DEF[i.id].ext).length, foreign = all0.some(i => DEF[i.id].ext && DEF[i.id].sc !== scaleId);
   if (old) {
     const b = all0.map(aabb), sz = [0, 1].map(a => Math.max(...b.map(v => v[a + 2])) - Math.min(...b.map(v => v[a])));
     const over = b.some((u, i) => b.some((v, j) => j > i && Math.min(u[2], v[2]) - Math.max(u[0], v[0]) > .5 && Math.min(u[3], v[3]) - Math.max(u[1], v[1]) > .5));
     const E = all0.map(tileEdges), stale = all0.some((p, i) => DEF[p.id].ext && E.some((f, j) => j !== i && E[i].some(x => f.some(y => { const r = compare(x, y); return r && !r.ok; }))));
-    const full = !over && !stale && sz.every(v => [609.6, 1219.2, 1828.8].some(t => Math.abs(t - v) < .5)) && Math.abs(b.reduce((t, v) => t + (v[2] - v[0]) * (v[3] - v[1]), 0) - sz[0] * sz[1]) < 100;
-    if (full) return say(`The map is already ${sz.map(v => Math.round(v / 25.4) + '"').join(" × ")} with no gaps.`);
+    const full = !foreign && !over && !stale && sz.every(v => [609.6, 1219.2, 1828.8].some(t => Math.abs(t - v * SK()) < .5)) && Math.abs(b.reduce((t, v) => t + (v[2] - v[0]) * (v[3] - v[1]), 0) - sz[0] * sz[1]) < 100;
+    if (full) return say(`The map is already ${sz.map(v => Math.round(v * SK() / 25.4) + '"').join(" × ")} with no gaps.`);
     for (let i = items.length - 1; i >= 0; i--) if (DEF[items[i].id].ext) items.splice(i, 1);
   }
   const fail = t => { items.splice(0, items.length, ...kept); say(t); };
@@ -962,11 +968,11 @@ function fillEdges() {
   if (!tiles.length) return fail("Place road or plain tiles first.");
   let boxes = tiles.map(aabb);
   const lo = [0, 1].map(a => Math.min(...boxes.map(b => b[a]))), hi = [0, 1].map(a => Math.max(...boxes.map(b => b[a + 2])));
-  const band = [0, 1].map(a => EDGE_BANDS.find(b => b[0] >= hi[a] - lo[a] - .5));
-  if (!band[0] || !band[1]) return fail(`Tiles are ${Math.round(hi[0] - lo[0])} × ${Math.round(hi[1] - lo[1])} mm: bigger than 72" (1760 mm of tiles), so there is nothing to fill to.`);
+  const band = [0, 1].map(a => BANDS.find(b => b[0] >= hi[a] - lo[a] - .5));
+  if (!band[0] || !band[1]) return fail(`Tiles are ${real(hi[0] - lo[0])} × ${real(hi[1] - lo[1])} mm: bigger than 72" (${real(BANDS[2][0])} mm of tiles), so there is nothing to fill to.`);
   // too small for its table size: plain ground first, on a side no road runs out of where there is one (right / top otherwise)
   const onGrid = boxes.every(b => [b[0] - lo[0], b[2] - lo[0], b[1] - lo[1], b[3] - lo[1]].every(v => Math.abs(v - Math.round(v / 80) * 80) < .5));
-  if (!onGrid) return fail("Some tiles are off the 80 mm grid, so plain ground cannot be added. Snap them into place first.");
+  if (!onGrid) return fail(`Some tiles are off the ${real(80)} mm grid, so plain ground cannot be added. Snap them into place first.`);
   const faces = tiles.flatMap(tileEdges);
   for (const a of [0, 1]) {
     const extra = band[a][0] - (hi[a] - lo[a]); if (extra < 1) continue;
@@ -989,7 +995,7 @@ function fillEdges() {
     }
   }
   tiles = items.filter(i => DEF[i.id].kind === "tile"); boxes = tiles.map(aabb);
-  const strips = LIB.tiles.filter(d => d.ext && !d.sku.startsWith("ExtenderCorner"));
+  const strips = LIB.tiles.filter(d => d.ext && d.sc === scaleId && !d.sku.startsWith("ExtenderCorner"));
   const raw = (e, t) => { const v = e.iv.find(q => t >= q[0] && t < q[1]); return v && v[2]; };
   const edges = tiles.flatMap(tileEdges), add = []; let gap = 0;
   // the best strip for the stretch a..b of a tile face: its road must line up; then the one whose surface matches most of the face
@@ -1008,30 +1014,42 @@ function fillEdges() {
   for (const axis of [0, 1]) {
     if (!band[axis]) continue;
     for (const side of [-1, 1]) {
-      const depth = band[axis][side < 0 ? 1 : 2]; if (!depth) continue;
+      const depths = band[axis][side < 0 ? 1 : 2]; if (!depths.length) continue;
       const at = side < 0 ? lo[axis] : hi[axis], rot = axis === 0 ? (side < 0 ? 90 : 270) : (side < 0 ? 180 : 0);
-      let covered = 0;
-      for (const f of edges) {
-        if (f.axis !== (axis === 0 ? "y" : "x") || f.n !== side || Math.abs(f.fixed - at) > .5) continue;
-        const centre = m => axis === 0 ? [at + side * depth / 2, m] : [m, at + side * depth / 2];
-        const one = best(f, f.lo, f.hi, depth, rot, centre((f.lo + f.hi) / 2));
-        let set = one && one.ok ? [one] : null;
-        if (!set && f.hi - f.lo > 120) { const m = (f.lo + f.hi) / 2, two = [best(f, f.lo, m, depth, rot, centre((f.lo + m) / 2)), best(f, m, f.hi, depth, rot, centre((m + f.hi) / 2))]; if (two.every(p => p && p.ok)) set = two; }
-        if (!set && one) set = [one];
-        if (!set) continue;
-        set.forEach(p => { add.push(p.it); });
-        covered += f.hi - f.lo;
+      let off = 0;
+      for (const depth of depths) {                  // a second strip on a side lies outside the first: same pick, moved out
+        let covered = 0;
+        for (const f of edges) {
+          if (f.axis !== (axis === 0 ? "y" : "x") || f.n !== side || Math.abs(f.fixed - at) > .5) continue;
+          const centre = m => axis === 0 ? [at + side * depth / 2, m] : [m, at + side * depth / 2];
+          const one = best(f, f.lo, f.hi, depth, rot, centre((f.lo + f.hi) / 2));
+          let set = one && one.ok ? [one] : null;
+          if (!set && f.hi - f.lo > 120) { const m = (f.lo + f.hi) / 2, two = [best(f, f.lo, m, depth, rot, centre((f.lo + m) / 2)), best(f, m, f.hi, depth, rot, centre((m + f.hi) / 2))]; if (two.every(p => p && p.ok)) set = two; }
+          if (!set && one) set = [one];
+          if (!set) continue;
+          set.forEach(p => { if (axis === 0) p.it.x += side * off; else p.it.y += side * off; add.push(p.it); });
+          covered += f.hi - f.lo;
+        }
+        if (band[1 - axis][0] - covered > 1) gap++;
+        off += depth;
       }
-      if (band[1 - axis][0] - covered > 1) gap++;
     }
   }
+  const corners = LIB.tiles.filter(q => q.ext && q.sc === scaleId && q.sku.startsWith("ExtenderCorner")), near = (p, q) => Math.abs(p - q) < .1;
   if (band[0] && band[1]) for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    const dx = band[0][sx < 0 ? 1 : 2], dy = band[1][sy < 0 ? 1 : 2]; if (!dx || !dy) continue;
+    const Dx = band[0][sx < 0 ? 1 : 2], Dy = band[1][sy < 0 ? 1 : 2];
     const cx = sx < 0 ? lo[0] : hi[0], cy = sy < 0 ? lo[1] : hi[1];
     if (!boxes.some(b => cx - sx > b[0] && cx - sx < b[2] && cy - sy > b[1] && cy - sy < b[3])) continue;
-    const big = Math.max(dx, dy) > 30, small = Math.min(dx, dy) > 30;
-    const d = LIB.tiles.find(q => q.sku === "ExtenderCorner_" + (small ? "50x50" : big ? "50x19" : "19x19"));
-    add.push({ uid: 0, id: d.id, rot: big && !small && dy > dx ? 90 : 0, x: cx + sx * dx / 2, y: cy + sy * dy / 2 });
+    let ox = 0;
+    for (const dx of Dx) {
+      let oy = 0;
+      for (const dy of Dy) {
+        const flat = corners.find(q => near(q.w, dx) && near(q.l, dy)), d = flat || corners.find(q => near(q.w, dy) && near(q.l, dx));
+        if (d) add.push({ uid: 0, id: d.id, rot: flat ? 0 : 90, x: cx + sx * (ox + dx / 2), y: cy + sy * (oy + dy / 2) });
+        oy += dy;
+      }
+      ox += dx;
+    }
   }
   if (!add.length) return fail("No tile faces reach the edge of the map.");
   add.forEach(i => items.push({ uid: uidN++, id: i.id, x: Math.round(i.x * 100) / 100, y: Math.round(i.y * 100) / 100, rot: i.rot }));
@@ -1071,8 +1089,10 @@ $("#bTheme").onclick = () => setTheme(document.documentElement.dataset.theme ===
 $("#scaleSel").onchange = () => {
   const to = $("#scaleSel").value;
   if (to === scaleId) return;
-  if (items.length && !confirm("Change the whole map from " + SCALES[scaleId].name + " to " + SCALES[to].name + "?\n\nEvery tile, building and prop changes size together, so nothing is mixed. The layout itself stays the same, and so do the pictures.")) { $("#scaleSel").value = scaleId; return; }
+  if (items.length && !confirm("Change the whole map from " + SCALES[scaleId].name + " to " + SCALES[to].name + "?\n\nEvery tile, building and prop changes size together, so nothing is mixed. The layout itself stays the same, and so do the pictures." + (items.some(i => DEF[i.id].ext) ? "\n\nEdge extension pieces are removed (each scale has its own sizes): press Fill edges again afterwards (any plain ground it added stays)." : ""))) { $("#scaleSel").value = scaleId; return; }
+  items = items.filter(i => !DEF[i.id].ext || DEF[i.id].sc === to); sel = null; group = [];
   setScale(to);
+  if (items.length || undoS.length) commit(); else lastSnap = snapshot();
 };
 
 // MENUS (File, Settings) and the help button
@@ -1095,12 +1115,13 @@ function favFromSelection(name) {
   const o = g[0];
   return { name, items: g.map(i => { const { uid, x, y, gid, ...rest } = i; return { ...rest, x: Math.round((x - o.x) * 10) / 10, y: Math.round((y - o.y) * 10) / 10 }; }) };
 }
+const fitsScale = i => DEF[i.id] && (!DEF[i.id].ext || DEF[i.id].sc === scaleId);      // edge strips of another scale stay out
 function favInsert(f) {
-  const ok = f.items.filter(i => DEF[i.id]); if (!ok.length) { alert("None of these pieces exist in this version's library."); return; }
+  const ok = f.items.filter(fitsScale); if (!ok.length) { alert("None of these pieces exist in this version's library at this print scale."); return; }
   const [cx, cy] = toW(cv.width / devicePixelRatio / 2, cv.height / devicePixelRatio / 2), ox = Math.round(cx / 20) * 20, oy = Math.round(cy / 20) * 20;
   const ns = ok.map(i => ({ ...i, uid: uidN++, x: ox + i.x, y: oy + i.y }));
   items.push(...ns); sel = ns[ns.length - 1]; group = ns.length > 1 ? ns : []; commit();
-  if (ok.length < f.items.length) alert((f.items.length - ok.length) + " piece(s) are not in this library and were left out.");
+  if (ok.length < f.items.length) alert((f.items.length - ok.length) + " piece(s) were left out: not in this library, or edge strips of another print scale.");
 }
 function favRender() {
   const l = favGet(), box = $("#favList");
