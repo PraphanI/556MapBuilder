@@ -6666,6 +6666,470 @@
 "pictured": true
 },
 {
+"id": "medolteeR",
+"kind": "tile",
+"sku": "TransitionMedianOneLaneTee",
+"label": "Median one-lane tee",
+"group": "Median",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"plain",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"Y1": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"plain",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"X0": [
+[
+"path",
+80.0
+]
+],
+"X1": [
+[
+"path",
+15.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+15.0
+]
+]
+},
+"plan": "img/tiles/medolteeR_plan.png",
+"img": "img/tiles/rendered/medolteeR.webp",
+"pictured": true
+},
+{
+"id": "medfolteeR",
+"kind": "tile",
+"sku": "TransitionMedianFilledOneLaneTee",
+"label": "Flat median one-lane tee",
+"group": "Median",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"Y1": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"X0": [
+[
+"path",
+80.0
+]
+],
+"X1": [
+[
+"path",
+15.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+44.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+15.0
+]
+]
+},
+"plan": "img/tiles/medfolteeR_plan.png",
+"img": "img/tiles/rendered/medfolteeR.webp",
+"pictured": true
+},
+{
+"id": "medshort_entry",
+"kind": "tile",
+"sku": "TransitionMedianStraightToAlley",
+"label": "Median alley entry",
+"group": "Median",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"plain",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"Y1": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"plain",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"X0": [
+[
+"path",
+80.0
+]
+],
+"X1": [
+[
+"path",
+25.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+25.0
+]
+]
+},
+"plan": "img/tiles/medshort_entry_plan.png",
+"img": "img/tiles/rendered/medshort_entry.webp",
+"pictured": true
+},
+{
+"id": "medfshort_entry",
+"kind": "tile",
+"sku": "TransitionMedianFilledStraightToAlley",
+"label": "Flat median alley entry",
+"group": "Median",
+"set": "core",
+"goal": "",
+"w": 160,
+"l": 80,
+"edges": {
+"Y0": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"Y1": [
+[
+"path",
+19.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+10.0
+],
+[
+"kerb",
+3.0
+],
+[
+"road",
+50.0
+],
+[
+"kerb",
+3.0
+],
+[
+"path",
+19.0
+]
+],
+"X0": [
+[
+"path",
+80.0
+]
+],
+"X1": [
+[
+"path",
+25.0
+],
+[
+"road",
+30.0
+],
+[
+"path",
+25.0
+]
+]
+},
+"plan": "img/tiles/medfshort_entry_plan.png",
+"img": "img/tiles/rendered/medfshort_entry.webp",
+"pictured": true
+},
+{
 "id": "plain_160x160",
 "kind": "tile",
 "sku": "PlainTile_160x160",
