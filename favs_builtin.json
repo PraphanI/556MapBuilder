@@ -1171,6 +1171,1032 @@
    ],
    "keywords": "walled yard compound enclosure fence wall rectangle gate",
    "note": "Corner-pillar centres 208.8 x 208.8 mm; clear inside about 195.6 x 195.6 mm. Vehicle gate in the front (bottom) wall, man gate in the right wall."
+  },
+  {
+   "name": "Parking lot, single, two-lane street with a one-lane tee, entry left",
+   "items": [
+    {
+     "id": "parking",
+     "kind": "tile",
+     "label": "Parking lot, left",
+     "x": 40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "olteeR",
+     "kind": "tile",
+     "label": "One-lane tee, right",
+     "x": 0.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": -80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": 80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "A single lot, with a two-lane street with a one-lane tee into the entrance."
+  },
+  {
+   "name": "Parking lot, single, two-lane street with a one-lane tee, entry right",
+   "items": [
+    {
+     "id": "parkingR",
+     "kind": "tile",
+     "label": "Parking lot, right",
+     "x": -40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "olteeR",
+     "kind": "tile",
+     "label": "One-lane tee, right",
+     "x": 0.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": -80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": 80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "A single lot, with a two-lane street with a one-lane tee into the entrance."
+  },
+  {
+   "name": "Parking lot, single, median street with a one-lane tee, entry left",
+   "items": [
+    {
+     "id": "parking",
+     "kind": "tile",
+     "label": "Parking lot, left",
+     "x": 40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "medolteeR",
+     "kind": "tile",
+     "label": "Median one-lane tee",
+     "x": 0.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": -80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": 80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "A single lot, with a median street with a one-lane tee into the entrance."
+  },
+  {
+   "name": "Parking lot, single, median street with a one-lane tee, entry right",
+   "items": [
+    {
+     "id": "parkingR",
+     "kind": "tile",
+     "label": "Parking lot, right",
+     "x": -40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "medolteeR",
+     "kind": "tile",
+     "label": "Median one-lane tee",
+     "x": 0.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": -80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": 80.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "A single lot, with a median street with a one-lane tee into the entrance."
+  },
+  {
+   "name": "Parking lot, single, one-lane street, entry left",
+   "items": [
+    {
+     "id": "parking",
+     "kind": "tile",
+     "label": "Parking lot, left",
+     "x": 20.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": -20.0,
+     "y": -20.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": -20.0,
+     "y": -100.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "A single lot, with a one-lane street into the entrance."
+  },
+  {
+   "name": "Parking lot, single, one-lane street, entry right",
+   "items": [
+    {
+     "id": "parkingR",
+     "kind": "tile",
+     "label": "Parking lot, right",
+     "x": -20.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": 20.0,
+     "y": -20.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": 20.0,
+     "y": -100.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "A single lot, with a one-lane street into the entrance."
+  },
+  {
+   "name": "Parking lot, inline, two-lane street with a one-lane tee, entry left",
+   "items": [
+    {
+     "id": "parking_ext_entry",
+     "kind": "tile",
+     "label": "Inline parking lot, entry, left",
+     "x": 40.0,
+     "y": -80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_mid",
+     "kind": "tile",
+     "label": "Inline parking lot, extension, left",
+     "x": 40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_end",
+     "kind": "tile",
+     "label": "Inline parking lot, end, left",
+     "x": 40.0,
+     "y": 240.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "olteeR",
+     "kind": "tile",
+     "label": "One-lane tee, right",
+     "x": 0.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": -80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": 80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Inline lot: entry, one extension (open on both sides) and end, with a two-lane street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, inline, two-lane street with a one-lane tee, entry right",
+   "items": [
+    {
+     "id": "parking_ext_entryR",
+     "kind": "tile",
+     "label": "Inline parking lot, entry, right",
+     "x": -40.0,
+     "y": -80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_midR",
+     "kind": "tile",
+     "label": "Inline parking lot, extension, right",
+     "x": -40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_endR",
+     "kind": "tile",
+     "label": "Inline parking lot, end, right",
+     "x": -40.0,
+     "y": 240.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "olteeR",
+     "kind": "tile",
+     "label": "One-lane tee, right",
+     "x": 0.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": -80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": 80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Inline lot: entry, one extension (open on both sides) and end, with a two-lane street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, inline, median street with a one-lane tee, entry left",
+   "items": [
+    {
+     "id": "parking_ext_entry",
+     "kind": "tile",
+     "label": "Inline parking lot, entry, left",
+     "x": 40.0,
+     "y": -80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_mid",
+     "kind": "tile",
+     "label": "Inline parking lot, extension, left",
+     "x": 40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_end",
+     "kind": "tile",
+     "label": "Inline parking lot, end, left",
+     "x": 40.0,
+     "y": 240.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "medolteeR",
+     "kind": "tile",
+     "label": "Median one-lane tee",
+     "x": 0.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": -80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": 80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Inline lot: entry, one extension (open on both sides) and end, with a median street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, inline, median street with a one-lane tee, entry right",
+   "items": [
+    {
+     "id": "parking_ext_entryR",
+     "kind": "tile",
+     "label": "Inline parking lot, entry, right",
+     "x": -40.0,
+     "y": -80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_midR",
+     "kind": "tile",
+     "label": "Inline parking lot, extension, right",
+     "x": -40.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_endR",
+     "kind": "tile",
+     "label": "Inline parking lot, end, right",
+     "x": -40.0,
+     "y": 240.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "medolteeR",
+     "kind": "tile",
+     "label": "Median one-lane tee",
+     "x": 0.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": -80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": 80.0,
+     "y": -240.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Inline lot: entry, one extension (open on both sides) and end, with a median street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, inline, one-lane street, entry left",
+   "items": [
+    {
+     "id": "parking_ext_entry",
+     "kind": "tile",
+     "label": "Inline parking lot, entry, left",
+     "x": 20.0,
+     "y": -60.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_mid",
+     "kind": "tile",
+     "label": "Inline parking lot, extension, left",
+     "x": 20.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_end",
+     "kind": "tile",
+     "label": "Inline parking lot, end, left",
+     "x": 20.0,
+     "y": 260.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": -20.0,
+     "y": -180.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": -20.0,
+     "y": -260.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Inline lot: entry, one extension (open on both sides) and end, with a one-lane street into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, inline, one-lane street, entry right",
+   "items": [
+    {
+     "id": "parking_ext_entryR",
+     "kind": "tile",
+     "label": "Inline parking lot, entry, right",
+     "x": -20.0,
+     "y": -60.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_midR",
+     "kind": "tile",
+     "label": "Inline parking lot, extension, right",
+     "x": -20.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_ext_endR",
+     "kind": "tile",
+     "label": "Inline parking lot, end, right",
+     "x": -20.0,
+     "y": 260.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": 20.0,
+     "y": -180.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": 20.0,
+     "y": -260.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Inline lot: entry, one extension (open on both sides) and end, with a one-lane street into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, side, two-lane street with a one-lane tee, entry left",
+   "items": [
+    {
+     "id": "parking_side_entry",
+     "kind": "tile",
+     "label": "Side parking lot, entry, left",
+     "x": -100.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_mid",
+     "kind": "tile",
+     "label": "Side parking lot, extension, left",
+     "x": 60.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_end",
+     "kind": "tile",
+     "label": "Side parking lot, end, left",
+     "x": 220.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "olteeR",
+     "kind": "tile",
+     "label": "One-lane tee, right",
+     "x": -140.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": -220.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": -60.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Side lot: entry, one extension (open on both sides) and end, with a two-lane street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, side, two-lane street with a one-lane tee, entry right",
+   "items": [
+    {
+     "id": "parking_side_entryR",
+     "kind": "tile",
+     "label": "Side parking lot, entry, right",
+     "x": 100.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_midR",
+     "kind": "tile",
+     "label": "Side parking lot, extension, right",
+     "x": -60.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_endR",
+     "kind": "tile",
+     "label": "Side parking lot, end, right",
+     "x": -220.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "olteeR",
+     "kind": "tile",
+     "label": "One-lane tee, right",
+     "x": 140.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": 60.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "short",
+     "kind": "tile",
+     "label": "Short straight",
+     "x": 220.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Side lot: entry, one extension (open on both sides) and end, with a two-lane street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, side, median street with a one-lane tee, entry left",
+   "items": [
+    {
+     "id": "parking_side_entry",
+     "kind": "tile",
+     "label": "Side parking lot, entry, left",
+     "x": -100.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_mid",
+     "kind": "tile",
+     "label": "Side parking lot, extension, left",
+     "x": 60.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_end",
+     "kind": "tile",
+     "label": "Side parking lot, end, left",
+     "x": 220.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "medolteeR",
+     "kind": "tile",
+     "label": "Median one-lane tee",
+     "x": -140.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": -220.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": -60.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Side lot: entry, one extension (open on both sides) and end, with a median street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, side, median street with a one-lane tee, entry right",
+   "items": [
+    {
+     "id": "parking_side_entryR",
+     "kind": "tile",
+     "label": "Side parking lot, entry, right",
+     "x": 100.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_midR",
+     "kind": "tile",
+     "label": "Side parking lot, extension, right",
+     "x": -60.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_endR",
+     "kind": "tile",
+     "label": "Side parking lot, end, right",
+     "x": -220.0,
+     "y": 80.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "medolteeR",
+     "kind": "tile",
+     "label": "Median one-lane tee",
+     "x": 140.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": 60.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    },
+    {
+     "id": "medshort",
+     "kind": "tile",
+     "label": "Median straight",
+     "x": 220.0,
+     "y": -80.0,
+     "rot": 90,
+     "w": 160,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Side lot: entry, one extension (open on both sides) and end, with a median street with a one-lane tee into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, side, one-lane street, entry left",
+   "items": [
+    {
+     "id": "parking_side_entry",
+     "kind": "tile",
+     "label": "Side parking lot, entry, left",
+     "x": -140.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_mid",
+     "kind": "tile",
+     "label": "Side parking lot, extension, left",
+     "x": 20.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_end",
+     "kind": "tile",
+     "label": "Side parking lot, end, left",
+     "x": 180.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": -180.0,
+     "y": -20.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": -180.0,
+     "y": -100.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Side lot: entry, one extension (open on both sides) and end, with a one-lane street into the entrance. To make it longer, add more extensions between the entry and the end."
+  },
+  {
+   "name": "Parking lot, side, one-lane street, entry right",
+   "items": [
+    {
+     "id": "parking_side_entryR",
+     "kind": "tile",
+     "label": "Side parking lot, entry, right",
+     "x": 140.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_midR",
+     "kind": "tile",
+     "label": "Side parking lot, extension, right",
+     "x": -20.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "parking_side_endR",
+     "kind": "tile",
+     "label": "Side parking lot, end, right",
+     "x": -180.0,
+     "y": 100.0,
+     "rot": 0,
+     "w": 160,
+     "l": 160
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": 180.0,
+     "y": -20.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    },
+    {
+     "id": "onelane",
+     "kind": "tile",
+     "label": "Straight",
+     "x": 180.0,
+     "y": -100.0,
+     "rot": 0,
+     "w": 80,
+     "l": 80
+    }
+   ],
+   "keywords": "parking lot car park entry road street transition tee median one-lane inline",
+   "note": "Side lot: entry, one extension (open on both sides) and end, with a one-lane street into the entrance. To make it longer, add more extensions between the entry and the end."
   }
  ]
 }
