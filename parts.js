@@ -47,12 +47,19 @@ const SURFACE_NOTE = "Road tiles come in three surfaces: Smooth, TexturedFDM or 
 
 const CORNER_NOTE = "Plain corners have no clip sockets: they sit loose.";
 
+// Delivered file name of a road tile: the prefix follows the map's print scale; the plain tiles are named by their printed size (168 / 90 mm), the sku keeps the 28 mm numbers.
+function tileModel(d) {
+  const pre = scaleId === "32" ? "556_RoadSystem32mm_" : scaleId === "15" ? "556_RoadSystem15mm_" : "556_RoadSystem_";
+  let sku = d.sku; const m = /^PlainTile_(160|80)x(160|80)$/.exec(sku);
+  if (m && scaleId !== "28") { const f = scaleId === "32" ? 1.05 : 0.5625; sku = "PlainTile_" + Math.round(m[1] * f) + "x" + Math.round(m[2] * f); }
+  return pre + sku;
+}
 function partsData() {
   const by = {};
   for (const it of items) { const d = DEF[it.id]; (by[it.id] = by[it.id] || { d, n: 0 }).n++; }
   const rows = Object.values(by).map(({ d, n }) => ({
     kind: d.kind === "tile" ? "Road tile" : d.prop ? "Prop" : d.wall ? "Wall piece" : "Building", n, name: (d.num ? d.num + " " : "") + d.label,
-    model: d.kind === "tile" ? "556_RoadSystem_" + d.sku : d.folder, size: d.kind === "tile" ? `${sz(d.w)} × ${sz(d.l)}` : `${sz(d.w)} × ${sz(d.l)} × ${sz(d.h)}`,
+    model: d.kind === "tile" ? tileModel(d) : d.folder, size: d.kind === "tile" ? `${sz(d.w)} × ${sz(d.l)}` : `${sz(d.w)} × ${sz(d.l)} × ${sz(d.h)}`,
     set: d.set === "core" ? "Core set" : "Stretch goal", group: d.group, img: d.img, d,
   }));
   const rank = r => ({ "Road tile": 0, "Building": 1, "Wall piece": 2, "Prop": 3 }[r.kind]) * 100 + (r.kind === "Road tile" ? (GROUP_ORDER.indexOf(r.group) + 99) % 99 : 0);
@@ -69,7 +76,7 @@ function partsData() {
 function partsText(P, name) {
   const L = [`${name} - parts to print`, `Map size ${P.size[0]} x ${P.size[1]} mm (${SCALES[scaleId].name} scale)`, ""];
   P.rows.forEach(r => L.push(`${r.n} x ${r.name}   [${r.kind}, ${r.size} mm, ${r.set}]`));
-  L.push("", `Road tiles: ${P.tiles} (${P.tileTypes} types) | Buildings: ${P.builds} (${P.buildTypes} types) | Wall pieces: ${P.walls} (${P.wallTypes} types) | Props: ${P.props} (${P.propTypes} types)`, `Minimum OpenLOCK clips to hold the tiles together: ${P.clips} (each joint at its full clip count, loops left out; more clips make it sturdier; clips are not included in the pack)`);
+  L.push("", `Road tiles: ${P.tiles} (${P.tileTypes} types) | Buildings: ${P.builds} (${P.buildTypes} types) | Wall pieces: ${P.walls} (${P.wallTypes} types) | Props: ${P.props} (${P.propTypes} types)`, `Minimum OpenLOCK clips to hold the tiles together: ${P.clips} (each joint at its full clip count, loops left out; more clips make it sturdier; both clip files, OpenLOCK_Clip_v5.4.stl and OpenLOCK_HalfClip.stl, are in the delivery zips)`);
   if (P.loose) L.push(CORNER_NOTE);
   if (P.tiles) L.push("", SURFACE_NOTE);
   return L.join("\n");
@@ -77,7 +84,7 @@ function partsText(P, name) {
 
 function partsCsv(P) {
   const q = v => '"' + String(v).replace(/"/g, '""') + '"';
-  return ["Qty,Type,Name,Model,Size mm,Set"].concat(P.rows.map(r => [r.n, r.kind, r.name, r.model, r.size, r.set].map(q).join(",")), [[P.clips, "Connector", "OpenLOCK clip (minimum to hold the tiles together; not included in the pack)", "", "", ""].map(q).join(",")], P.tiles ? [["", "Note", SURFACE_NOTE, "", "", ""].map(q).join(",")] : [], P.loose ? [["", "Note", CORNER_NOTE, "", "", ""].map(q).join(",")] : []).join("\r\n");
+  return ["Qty,Type,Name,Model,Size mm,Set"].concat(P.rows.map(r => [r.n, r.kind, r.name, r.model, r.size, r.set].map(q).join(",")), [[P.clips, "Connector", "OpenLOCK clip (minimum to hold the tiles together; both clip STLs are in the delivery zips)", "", "", ""].map(q).join(",")], P.tiles ? [["", "Note", SURFACE_NOTE, "", "", ""].map(q).join(",")] : [], P.loose ? [["", "Note", CORNER_NOTE, "", "", ""].map(q).join(",")] : []).join("\r\n");
 }
 
 // the live list in the right-hand pane: rebuilt whenever the map changes; collapsible, open by default
