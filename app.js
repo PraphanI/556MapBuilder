@@ -78,6 +78,7 @@ const wallKey = id => { const m = /^wall_W0\d[CD]_([A-Za-z]+)/.exec(id); return 
 let palTab = "plain";                                   // first tab: the plain ground tiles; "tile" = the road tiles
 function buildPalette() {
   $("#fCore").closest("label").hidden = palTab !== "tile";           // the parking lot filter only applies to the Roads tab
+  if (palTab === "preset") return presetTab();
   if (palTab === "fav") return favTab();
   const q = $("#q").value.toLowerCase(), core = $("#fCore").checked && palTab === "tile", pf = palTab === "tile" ? parkFit() : new Set();
   const defs = (palTab === "plain" ? LIB.tiles.filter(d => d.group === "Plain ground" || d.ext === "plain" && d.sc === scaleId) : palTab === "tile" ? LIB.tiles.filter(d => d.group !== "Plain ground" && d.ext !== "plain" && (!d.ext || d.sc === scaleId)) : palTab === "prop" ? LIB.objects.filter(d => d.prop) : palTab === "wall" ? LIB.objects.filter(d => d.wall) : LIB.objects.filter(d => !d.prop && !d.wall)).filter(d =>
@@ -1147,6 +1148,22 @@ function favThumb(its) {
     return `<rect x="${(28 + i.x * sc - w / 2).toFixed(1)}" y="${(28 - i.y * sc - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${!i.id.startsWith("wall_") ? "#e0b84a" : gate ? "#e8a24a" : pil ? "#6b6b6b" : "#b88a6a"}"/>`; }).join("");
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#dfe6d6"/>${r}</svg>`);
 }
+// The Preset tab in the left pane: the ready-made sets shipped with the app (walls, parking lots), grouped by kind.
+function presetTab() {
+  const q = $("#q").value.toLowerCase(), box = $("#list"); box.innerHTML = "";
+  const bf = BFAV.map((f, i) => [f, i]).filter(([f]) => f.items.every(i => DEF[i.id]) && (!q || (f.name + " " + (f.keywords || "")).toLowerCase().includes(q)));
+  if (!bf.length) { box.innerHTML = '<p class="mut">No preset matches the search.</p>'; return; }
+  let last = null;
+  for (const [f, i] of bf) {
+    const kind = /^parking/i.test(f.name) ? "Parking lots" : "Walls";
+    if (kind !== last) { box.insertAdjacentHTML("beforeend", `<div class="grp">${kind}</div>`); last = kind; }
+    const row = document.createElement("div"); row.className = "fcard"; row.dataset.b = i; row.title = (f.note ? f.note + " " : "") + "Drag onto the map, or press Put in map.";
+    row.innerHTML = `<img src="${favThumb(f.items)}" draggable="false"><div style="flex:1;min-width:0"><div class="t"></div><div class="s">${f.items.length} pieces${f.note ? " · " + f.note.split(";")[0] : ""}</div><div class="fb"><button type="button">Put in map</button></div></div>`;
+    row.querySelector(".t").textContent = f.name;
+    row.querySelector("button").onclick = () => favInsert(f);
+    box.appendChild(row);
+  }
+}
 // The Favourites tab in the left pane: the same saved sets as the Favourites dialog (one shared list), with save, put in map, export, delete and import.
 function favTab() {
   const q = $("#q").value.toLowerCase(), l = favGet(), box = $("#list");
@@ -1160,18 +1177,6 @@ function favTab() {
   };
   $("#favName2").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#favSave2").click(); } });
   $("#favImport2").onclick = () => $("#favFile").click();
-  const bf = BFAV.map((f, i) => [f, i]).filter(([f]) => f.items.every(i => DEF[i.id]) && (!q || (f.name + " " + (f.keywords || "")).toLowerCase().includes(q)));
-  if (bf.length) {
-    box.insertAdjacentHTML("beforeend", '<div class="grp">Ready-made</div>');
-    for (const [f, i] of bf) {
-      const row = document.createElement("div"); row.className = "fcard"; row.dataset.b = i; row.title = (f.note ? f.note + " " : "") + "Drag onto the map, or press Put in map.";
-      row.innerHTML = `<img src="${favThumb(f.items)}" draggable="false"><div style="flex:1;min-width:0"><div class="t"></div><div class="s">${f.items.length} pieces${f.note ? " · " + f.note.split(";")[0] : ""}</div><div class="fb"><button type="button">Put in map</button></div></div>`;
-      row.querySelector(".t").textContent = f.name;
-      row.querySelector("button").onclick = () => favInsert(f);
-      box.appendChild(row);
-    }
-    box.insertAdjacentHTML("beforeend", '<div class="grp">Your favourites</div>');
-  }
   const shown = l.map((f, i) => [f, i]).filter(([f]) => !q || f.name.toLowerCase().includes(q));
   if (!shown.length) { box.insertAdjacentHTML("beforeend", `<p class="mut">${l.length ? "No favourite matches the search." : "No favourites yet."}</p>`); return; }
   for (const [f, i] of shown) {
