@@ -90,7 +90,8 @@ function buildPalette() {
   $("#list").innerHTML = keys.map(g => `<div class="grp">${g}</div>` + groups[g].map(d => {
     const badge = pf.has(d.id) ? `<span class="badge pk" title="Joins the road mouth of a parking lot tile">parking lot entry</span>` : "";
     const pic = d.img ? `<img src="${d.img}" draggable="false">` : `<img draggable="false" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#c7d3be"/></svg>')}">`;
-    return `<div class="card" data-id="${d.id}">${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
+    const tip = d.id.startsWith("plainlv_") ? "Levelled: the top is raised to footpath height, so it sits flush beside a footpath. It makes a step beside a road." : d.id.startsWith("plain_") ? "Standard: the top is at road height, so it sits flush beside a road. It makes a step beside a footpath." : d.id === "obj_D09" ? "Has openable doors inside." : d.id === "obj_D03" ? "No openable doors inside. For those, use Residential Block B MkII." : "";
+    return `<div class="card" data-id="${d.id}"${tip ? ` title="${tip}"` : ""}>${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
   }).join("")).join("");
 }
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {

@@ -14959,6 +14959,28 @@
 "Collection"
 ],
 "hide_objects": []
+},
+{
+"id": "obj_D09",
+"kind": "object",
+"num": "261",
+"label": "Residential Block B MkII",
+"folder": "D09-ResidentialBlockBMkII",
+"group": "Residential Building",
+"set": "stretch",
+"goal": "NZD$20,000",
+"w": 180,
+"l": 208,
+"h": 246,
+"img": "img/cards/261.jpg",
+"scene": "KS_ResBlockBMkII_hero_sq.blend",
+"subject": "ResidentialBlockBMkII",
+"hide_collections": [
+"Rig",
+"Proxy",
+"Collection"
+],
+"hide_objects": []
 }
 ],
 "legacy": {
