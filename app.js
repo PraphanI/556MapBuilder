@@ -947,8 +947,8 @@ cv.addEventListener("dblclick", e => { const [wx, wy] = toW(...pos(e)), h = hit(
 // [tile side, strip depths on the low side (inner first), on the high side, inches], all in layout (28 mm) units; 32 and 15 mm depths are real / k.
 const E32a = 20.5714, E32b = 41.1429, E15 = 43.7333;
 const EDGE_BANDS = {
-  "28": [[560, [], [49.6], 24], [1200, [], [19.2], 48], [1760, [19.2], [49.6], 72]],
-  "32": [[560, [], [E32a], 24], [1120, [], [E32b], 48], [1680, [E32a], [E32b], 72]],
+  "28": [[560, [], [49.6], 24], [1120, [49.6], [49.6], 48], [1200, [], [19.2], 48], [1760, [19.2], [49.6], 72]],
+  "32": [[560, [], [E32a], 24], [1120, [E32a], [E32a], 48], [1680, [E32a], [E32b], 72]],
   "15": [[1040, [], [E15], 24], [2080, [E15], [E15], 48], [3120, [E15], [E15, E15], 72]],
 };
 function fillEdges() {
@@ -971,7 +971,7 @@ function fillEdges() {
   let boxes = tiles.map(aabb);
   const lo = [0, 1].map(a => Math.min(...boxes.map(b => b[a]))), hi = [0, 1].map(a => Math.max(...boxes.map(b => b[a + 2])));
   const band = [0, 1].map(a => BANDS.find(b => b[0] >= hi[a] - lo[a] - .5));
-  if (!band[0] || !band[1]) return fail(`Tiles are ${real(hi[0] - lo[0])} × ${real(hi[1] - lo[1])} mm: bigger than 72" (${real(BANDS[2][0])} mm of tiles), so there is nothing to fill to.`);
+  if (!band[0] || !band[1]) return fail(`Tiles are ${real(hi[0] - lo[0])} × ${real(hi[1] - lo[1])} mm: bigger than 72" (${real(BANDS[BANDS.length - 1][0])} mm of tiles), so there is nothing to fill to.`);
   // too small for its table size: plain ground first, on a side no road runs out of where there is one (right / top otherwise)
   const onGrid = boxes.every(b => [b[0] - lo[0], b[2] - lo[0], b[1] - lo[1], b[3] - lo[1]].every(v => Math.abs(v - Math.round(v / 80) * 80) < .5));
   if (!onGrid) return fail(`Some tiles are off the ${real(80)} mm grid, so plain ground cannot be added. Snap them into place first.`);
