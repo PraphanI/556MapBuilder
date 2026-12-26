@@ -7250,6 +7250,126 @@
 }
 },
 {
+"id": "plainlv_160x160",
+"kind": "tile",
+"sku": "PlainTileLevelled_160x160",
+"label": "Levelled plain ground, full",
+"group": "Plain ground",
+"set": "core",
+"w": 160,
+"l": 160,
+"plain": true,
+"plan": null,
+"img": "img/tiles/rendered/plainlv_160x160.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+160
+]
+],
+"Y1": [
+[
+"plain",
+160
+]
+],
+"X0": [
+[
+"plain",
+160
+]
+],
+"X1": [
+[
+"plain",
+160
+]
+]
+}
+},
+{
+"id": "plainlv_160x80",
+"kind": "tile",
+"sku": "PlainTileLevelled_160x80",
+"label": "Levelled plain ground, half",
+"group": "Plain ground",
+"set": "core",
+"w": 160,
+"l": 80,
+"plain": true,
+"plan": null,
+"img": "img/tiles/rendered/plainlv_160x80.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+160
+]
+],
+"Y1": [
+[
+"plain",
+160
+]
+],
+"X0": [
+[
+"plain",
+80
+]
+],
+"X1": [
+[
+"plain",
+80
+]
+]
+}
+},
+{
+"id": "plainlv_80x80",
+"kind": "tile",
+"sku": "PlainTileLevelled_80x80",
+"label": "Levelled plain ground, quarter",
+"group": "Plain ground",
+"set": "core",
+"w": 80,
+"l": 80,
+"plain": true,
+"plan": null,
+"img": "img/tiles/rendered/plainlv_80x80.webp",
+"pictured": true,
+"edges": {
+"Y0": [
+[
+"plain",
+80
+]
+],
+"Y1": [
+[
+"plain",
+80
+]
+],
+"X0": [
+[
+"plain",
+80
+]
+],
+"X1": [
+[
+"plain",
+80
+]
+]
+}
+},
+{
 "id": "ext_extender_plain160_19",
 "kind": "tile",
 "sku": "Extender_Plain160_19",

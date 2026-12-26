@@ -50,8 +50,8 @@ const CORNER_NOTE = "Plain corners have no clip sockets: they sit loose.";
 // Delivered file name of a road tile: the prefix follows the map's print scale; the plain tiles are named by their printed size (168 / 90 mm), the sku keeps the 28 mm numbers.
 function tileModel(d) {
   const pre = scaleId === "32" ? "556_RoadSystem32mm_" : scaleId === "15" ? "556_RoadSystem15mm_" : "556_RoadSystem_";
-  let sku = d.sku; const m = /^PlainTile_(160|80)x(160|80)$/.exec(sku);
-  if (m && scaleId !== "28") { const f = scaleId === "32" ? 1.05 : 0.5625; sku = "PlainTile_" + Math.round(m[1] * f) + "x" + Math.round(m[2] * f); }
+  let sku = d.sku; const m = /^(PlainTile(?:Levelled)?)_(160|80)x(160|80)$/.exec(sku);
+  if (m && scaleId !== "28") { const f = scaleId === "32" ? 1.05 : 0.5625; sku = m[1] + "_" + Math.round(m[2] * f) + "x" + Math.round(m[3] * f); }
   return pre + sku;
 }
 function partsData() {
