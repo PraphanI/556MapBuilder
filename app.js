@@ -740,6 +740,7 @@ function sizeHtml() {
   return U.map(u => `<div class="sz"><b>${f(m[0] * u.k, u)} × ${f(m[1] * u.k, u)}</b><span>${u.n}</span></div>`).join("") + `<div class="szcap">${SCALES[scaleId].name} scale · a long tile edge is ${SCALES[scaleId].tile} mm</div>`;
 }
 function updateUI() {
+  { const b = $("#bLevel"), t = lvlTargets(); b.hidden = !t.length; if (t.length) { const up = t.some(i => !isLevelled(i)), some = selected().some(i => lvlTwin(i.id)); b.textContent = (up ? "Level " : "Unlevel ") + (some ? "selected edges" : "edges"); b.title = (up ? "Swap " : "Swap back ") + (some ? "the selected plain edge strips and corners" : "all plain edge strips and corners") + (up ? " to the levelled versions" : " to the standard versions") + ". Road strips have no levelled version."; } }
   { const mb = $("#bSelMir"); mb.hidden = !(sel && groupItems().length <= 1 && TWIN[sel.id]); }
   { const g = $("#bGroup"), u = $("#bUngroup"); if (g) { g.disabled = !canGroup(); u.disabled = !canUngroup(); const none = !selected().length; $("#bFav").disabled = none; for (const id of ["bSelRot", "bSelDup", "bSelDel"]) $("#" + id).disabled = none; } }
   // ONE SCALE PER MAP: the scale can be changed at any time, but it always changes the WHOLE map (every size is multiplied by the same ratio),
@@ -1064,6 +1065,17 @@ function fillEdges() {
   say([`Filled to ${inch}: ${old ? "old edge pieces replaced, " : ""}${ground ? `${ground} plain ground and ` : ""}${add.length} edge pieces`, off ? `${off} places where a road runs into plain ground or a strip does not match (marked on the map)` : "", gap ? "some edges have gaps in the tiles" : "", items.filter(i => DEF[i.id].kind === "tile").map(aabb).some((u, i, b) => b.some((v, j) => j > i && Math.min(u[2], v[2]) - Math.max(u[0], v[0]) > .5 && Math.min(u[3], v[3]) - Math.max(u[1], v[1]) > .5)) ? "some tiles lie on top of each other" : ""].filter(Boolean).join(" · "));
 }
 $("#bEdges").onclick = fillEdges;
+// Plain edge strips and corners have a levelled twin of the same size (road strips do not). Acts on the selected ones, else on all of them.
+const lvlTwin = id => { const to = id.includes("levelled_") || id.includes("plainlevelled") ? id.replace("cornerlevelled_", "corner_").replace("plainlevelled", "plain") : id.replace("extendercorner_", "extendercornerlevelled_").replace("_extender_plain", "_extender_plainlevelled"); return to !== id && DEF[id] && DEF[id].ext && DEF[to] ? to : null; };
+const lvlTargets = () => { const s = selected().filter(i => lvlTwin(i.id)); return s.length ? s : items.filter(i => lvlTwin(i.id)); };
+const isLevelled = i => DEF[i.id].sku.includes("Levelled");
+function levelEdges() {
+  if ($("#lock_tile").checked) { alert("Tiles are locked. Untick the tiles lock first."); return; }
+  const t = lvlTargets(), up = t.some(i => !isLevelled(i));
+  for (const i of t) if (isLevelled(i) !== up) i.id = lvlTwin(i.id);
+  commit();
+}
+$("#bLevel").onclick = levelEdges;
 
 $("#notes").oninput = () => { dirty = true; };
 $("#showJoins").onchange = draw;
