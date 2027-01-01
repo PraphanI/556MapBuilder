@@ -90,7 +90,7 @@ function buildPalette() {
   $("#list").innerHTML = keys.map(g => `<div class="grp">${g}</div>` + groups[g].map(d => {
     const badge = pf.has(d.id) ? `<span class="badge pk" title="Joins the road mouth of a parking lot tile">parking lot entry</span>` : "";
     const pic = d.img ? `<img src="${d.img}" draggable="false">` : `<img draggable="false" src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="#c7d3be"/></svg>')}">`;
-    const tip = d.id.startsWith("plainlv_") ? "Levelled: the top is raised to footpath height, so it sits flush beside a footpath. It makes a step beside a road." : d.id.startsWith("plain_") ? "Standard: the top is at road height, so it sits flush beside a road. It makes a step beside a footpath." : d.id === "obj_D09" ? "Has openable doors inside." : d.id === "obj_D03" ? "No openable doors inside. For those, use Residential Block B MkII." : "";
+    const tip = d.sku && d.sku.includes("Levelled") && d.ext ? "Levelled: the top is raised to footpath height, for use beside levelled plain tiles or a footpath. It makes a step beside a road or a standard plain tile." : d.id.startsWith("plainlv_") ? "Levelled: the top is raised to footpath height, so it sits flush beside a footpath. It makes a step beside a road." : d.id.startsWith("plain_") ? "Standard: the top is at road height, so it sits flush beside a road. It makes a step beside a footpath." : d.id === "obj_D09" ? "Has openable doors inside." : d.id === "obj_D03" ? "No openable doors inside. For those, use Residential Block B MkII." : "";
     return `<div class="card" data-id="${d.id}"${tip ? ` title="${tip}"` : ""}>${pic}<div><div class="t">${d.num ? d.num + " · " : ""}${d.label}${badge}</div><div class="s">${sz(d.w)} × ${sz(d.l)} mm${d.h ? " × " + sz(d.h) : ""}</div></div></div>`;
   }).join("")).join("");
 }
@@ -1000,11 +1000,12 @@ function fillEdges() {
   const strips = LIB.tiles.filter(d => d.ext && d.sc === scaleId && !d.sku.startsWith("ExtenderCorner"));
   const raw = (e, t) => { const v = e.iv.find(q => t >= q[0] && t < q[1]); return v && v[2]; };
   const edges = tiles.flatMap(tileEdges), add = []; let gap = 0;
+  const levelled = d => d.sku.includes("Levelled");          // a levelled tile takes levelled strips and corners, so there is no step
   // the best strip for the stretch a..b of a tile face: its road must line up; then the one whose surface matches most of the face
   const best = (face, a, b, depth, rot, centre) => {
     let pick = null;
     for (const d of strips) for (const turn of (d.sockets || []).includes("Y1") ? [0, 180] : [0]) {
-      if (Math.abs(d.l - depth) > .1 || Math.abs(d.w - (b - a)) > .5) continue;
+      if (levelled(d) !== levelled(DEF[face.it.id]) || Math.abs(d.l - depth) > .1 || Math.abs(d.w - (b - a)) > .5) continue;
       const it = { uid: 0, id: d.id, rot: (rot + turn) % 360, x: centre[0], y: centre[1] };
       const e = tileEdges(it).find(q => q.axis === face.axis && q.n === -face.n), c = compare(face, e); if (!c || (!c.ok && !d.plain)) continue;
       let same = 0, n = 0; for (let t = a + .5; t < b; t += 1, n++) if (raw(face, t) === raw(e, t)) same++;
@@ -1042,11 +1043,12 @@ function fillEdges() {
     const Dx = band[0][sx < 0 ? 1 : 2], Dy = band[1][sy < 0 ? 1 : 2];
     const cx = sx < 0 ? lo[0] : hi[0], cy = sy < 0 ? lo[1] : hi[1];
     if (!boxes.some(b => cx - sx > b[0] && cx - sx < b[2] && cy - sy > b[1] && cy - sy < b[3])) continue;
+    const at = tiles[boxes.findIndex(b => cx - sx > b[0] && cx - sx < b[2] && cy - sy > b[1] && cy - sy < b[3])], set = corners.filter(q => levelled(q) === levelled(DEF[at.id]));
     let ox = 0;
     for (const dx of Dx) {
       let oy = 0;
       for (const dy of Dy) {
-        const flat = corners.find(q => near(q.w, dx) && near(q.l, dy)), d = flat || corners.find(q => near(q.w, dy) && near(q.l, dx));
+        const flat = set.find(q => near(q.w, dx) && near(q.l, dy)), d = flat || set.find(q => near(q.w, dy) && near(q.l, dx));
         if (d) add.push({ uid: 0, id: d.id, rot: flat ? 0 : 90, x: cx + sx * (ox + dx / 2), y: cy + sy * (oy + dy / 2) });
         oy += dy;
       }
